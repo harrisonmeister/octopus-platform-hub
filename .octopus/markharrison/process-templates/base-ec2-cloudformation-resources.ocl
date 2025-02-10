@@ -1,2 +1,101 @@
 name = "Base EC2 CloudFormation resources"
 description = ""
+
+parameter "PH.CF.Region" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "0c254195-a389-4422-8c98-41eb9c913cfb"
+    label = "AWS Region"
+    default_value = ""
+}
+
+parameter "PH.CF.AWSAccount" {
+    display_settings = {
+        Octopus.ControlType = "AmazonWebServicesAccount"
+    }
+    id = "22f22a00-4061-43dd-8f0f-5443cc8e04b0"
+    label = "AWS Account"
+    default_value = ""
+}
+
+parameter "PH.CF.StackName" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "b51c30df-2540-4f11-9025-bb53c31b48b5"
+    label = "Stack Name"
+    default_value = ""
+}
+
+step "deploy-aws-cloudformation-template" {
+    name = "Deploy AWS CloudFormation template"
+
+    action {
+        action_type = "Octopus.AwsRunCloudFormation"
+        properties = {
+            Octopus.Action.Aws.AssumeRole = "False"
+            Octopus.Action.Aws.CloudFormationStackName = "#{PH.CF.StackName}"
+            Octopus.Action.Aws.CloudFormationTemplate = <<-EOT
+                AWSTemplateFormatVersion: 2010-09-09
+                Description: >-
+                  AWS CloudFormation Sample Template from https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/conditions-sample-templates.html
+                
+                Parameters:
+                  EnvType:
+                    Description: Environment type.
+                    Default: test
+                    Type: String
+                    AllowedValues: [production, development, test]
+                    ConstraintDescription: must specify production, development, or test.
+                  ImageAmi:
+                    Description: The AMI Image
+                    Type: String
+                    ConstraintDescription: must be a valid AMI for this region
+                  
+                Conditions:
+                  CreateProdResources: !Equals [!Ref EnvType, "production"]
+                  CreateDevResources: !Equals [!Ref EnvType, "development"]
+                
+                Resources:
+                  EC2Instance:
+                    Type: "AWS::EC2::Instance"
+                    Properties:
+                      ImageId: !Ref ImageAmi
+                      InstanceType: !If [CreateProdResources, t2.small, !If [CreateDevResources, t2.nano, t2.micro]]
+                
+                Outputs:
+                  InstanceId:
+                    Description: InstanceId of the newly created EC2 instance
+                    Value: !Ref EC2Instance
+                  AZ:
+                    Description: Availability Zone of the newly created EC2 instance
+                    Value: !GetAtt 
+                      - EC2Instance
+                      - AvailabilityZone
+                  PublicDNS:
+                    Description: Public DNSName of the newly created EC2 instance
+                    Value: !GetAtt 
+                      - EC2Instance
+                      - PublicDnsName
+                  PublicIP:
+                    Description: Public IP address of the newly created EC2 instance
+                    Value: !GetAtt 
+                      - EC2Instance
+                      - PublicIp
+                EOT
+            Octopus.Action.Aws.CloudFormationTemplateParameters = "[{\"ParameterKey\":\"EnvType\",\"ParameterValue\":\"#{Octopus.Environment.Name | ToLower}\"},{\"ParameterKey\":\"ImageAmi\",\"ParameterValue\":\"\"}]"
+            Octopus.Action.Aws.CloudFormationTemplateParametersRaw = "[{\"ParameterKey\":\"EnvType\",\"ParameterValue\":\"#{Octopus.Environment.Name | ToLower}\"},{\"ParameterKey\":\"ImageAmi\",\"ParameterValue\":null}]"
+            Octopus.Action.Aws.Region = "#{PH.CF.Region}"
+            Octopus.Action.Aws.TemplateSource = "Inline"
+            Octopus.Action.Aws.WaitForCompletion = "True"
+            Octopus.Action.AwsAccount.UseInstanceRole = "False"
+            Octopus.Action.AwsAccount.Variable = "#{PH.CF.AWSAccount}"
+            Octopus.Action.RunOnServer = "true"
+        }
+
+        container {
+            image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
+        }
+    }
+}
