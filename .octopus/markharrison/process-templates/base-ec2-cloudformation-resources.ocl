@@ -1,10 +1,16 @@
 name = "Base EC2 CloudFormation resources"
 description = ""
 
+icon {
+    color = "#FFB867"
+    id = "aws"
+}
+
 parameter "PH.CF.Region" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "0c254195-a389-4422-8c98-41eb9c913cfb"
     label = "AWS Region"
     default_value = ""
@@ -14,6 +20,7 @@ parameter "PH.CF.AWSAccount" {
     display_settings = {
         Octopus.ControlType = "AmazonWebServicesAccount"
     }
+    help_text = ""
     id = "22f22a00-4061-43dd-8f0f-5443cc8e04b0"
     label = "AWS Account"
     default_value = ""
@@ -23,6 +30,7 @@ parameter "PH.CF.StackName" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "b51c30df-2540-4f11-9025-bb53c31b48b5"
     label = "Stack Name"
     default_value = ""
