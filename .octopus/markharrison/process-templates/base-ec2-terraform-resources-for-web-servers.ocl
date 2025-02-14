@@ -18,7 +18,7 @@ parameter "PH.TF.AWS.Region" {
     help_text = ""
     id = "386f4398-ca1f-428e-ad49-404b77cbdce6"
     label = "AWS Region Code"
-    default_value = "us-east-1"
+    default_value = "us-east-"
 }
 
 parameter "PH.TF.AWS.AMI.OwnerId" {
