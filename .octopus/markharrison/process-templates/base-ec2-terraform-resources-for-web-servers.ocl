@@ -390,7 +390,7 @@ step "review-and-approve-plan" {
                 Review the TF plan:
                 
                 ```
-                #{Octopus.Action[EC2 image template-Terraform plan].Output.TerraformPlanOutput}
+                #{Octopus.Action[EC2 image web template-Terraform plan].Output.TerraformPlanOutput}
                 ```
                 EOT
             Octopus.Action.Manual.ResponsibleTeamIds = "global/everyone"
