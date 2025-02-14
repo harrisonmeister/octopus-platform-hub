@@ -80,7 +80,7 @@ step "get-aws-resource-ids" {
                 Set-OctopusVariable -Name "InternetGatewayId" -value $awsInternetGateway.InternetGateways[0].InternetGatewayId
                 
                 # Get list of ami
-                $awsImages = (aws ec2 describe-images --filters "Name=architecture,Values=x86_64" "Name=virtualization-type,Values=hvm" "Name=root-device-type,Values=ebs" "Name=ena-support,Values=true" "Name=name,Values=*#{PH.TF.AWS.AMI.Search.Name}*" --region "#{PH.TF.AWS.Region.Code}" --owner "#{PH.TF.AWS.AMI.OwnerId}" | ConvertFrom-Json)
+                $awsImages = (aws ec2 describe-images --filters "Name=architecture,Values=x86_64" "Name=virtualization-type,Values=hvm" "Name=root-device-type,Values=ebs" "Name=ena-support,Values=true" "Name=name,Values=*#{PH.TF.AWS.AMI.Search.Name}*" --region "#{PH.TF.AWS.Region}" --owner "#{PH.TF.AWS.AMI.OwnerId}" | ConvertFrom-Json)
                 
                 # Sort list by creationdate and choose the latest version
                 $awsImage = ($awsImages.Images | Where-Object {$null -eq $_.ImageOwnerAlias } | Sort-Object -Property {$_.CreationDate} -Descending)[0]
