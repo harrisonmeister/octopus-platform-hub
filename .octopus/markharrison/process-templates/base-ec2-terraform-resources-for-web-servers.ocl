@@ -5,15 +5,17 @@ parameter "PH.TF.AWS.AMI.Search.Name" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "d6689fb1-6caa-4d3c-acd9-a1fa336293ae"
     label = "AMI Search Name"
     default_value = "ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server"
 }
 
-parameter "PH.TF.AWS.Region.Code" {
+parameter "PH.TF.AWS.Region" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "386f4398-ca1f-428e-ad49-404b77cbdce6"
     label = "AWS Region Code"
     default_value = "us-east-1"
