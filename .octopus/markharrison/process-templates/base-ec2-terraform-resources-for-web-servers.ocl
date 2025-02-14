@@ -15,6 +15,7 @@ parameter "PH.TF.AWS.S3.Bucket" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "e2bebcf9-cac8-4922-8fa3-8d3c65f2eb6f"
     label = "S3 Bucket"
     default_value = "markharrison.octopus.app"
@@ -34,6 +35,7 @@ parameter "PH.TF.Octopus.APIKey" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "90f6cd03-14db-4eab-b7e7-c94f4ea88101"
     label = "Octopus API Key"
     default_value = ""
@@ -63,6 +65,7 @@ parameter "PH.TF.EC2.Name" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "577da98c-b36d-4b72-aa6a-d09420422229"
     label = "EC2 Name"
     default_value = ""
@@ -72,6 +75,7 @@ parameter "PH.TF.EC2.Instance.Type" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "499c1fa3-e94f-474e-ac97-08ff11c9e274"
     label = "EC2 Instance type"
     default_value = "t2.micro"
@@ -81,6 +85,7 @@ parameter "PH.TF.AWS.Subnets" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "3e0d8c52-2457-4125-9d6f-3e628aa78d64"
     label = "Subnets"
     default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.SubnetIds}"
@@ -90,6 +95,7 @@ parameter "PH.TF.EC2.AMI.ImageId" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "2eabffd1-7dfe-4eee-b5b0-21e573bc94ee"
     label = "AMI ImageId"
     default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.AMIId}"
@@ -99,6 +105,7 @@ parameter "PH.TF.AWS.SecurityGroup.Id" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "ca77722a-4aea-4d8a-875f-90ab13b75714"
     label = "Security Group Id"
     default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.SecurityGroupId}"
@@ -108,6 +115,7 @@ parameter "PH.TF.AWS.InternetGateway.Id" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "cc226ff2-2e39-469c-93aa-95df044826d9"
     label = "Internet Gateway Id"
     default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.InternetGatewayId}"
@@ -117,6 +125,7 @@ parameter "PH.TF.Octopus.TargetTag" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
+    help_text = ""
     id = "f65c85a9-7c61-4047-afea-e28bb571a027"
     label = "Target Tag name"
     default_value = ""
@@ -366,6 +375,25 @@ step "terraform-plan" {
 
         container {
             image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
+        }
+    }
+}
+
+step "review-and-approve-plan" {
+    name = "Review and approve plan"
+
+    action {
+        action_type = "Octopus.Manual"
+        properties = {
+            Octopus.Action.Manual.BlockConcurrentDeployments = "False"
+            Octopus.Action.Manual.Instructions = <<-EOT
+                Review the TF plan:
+                
+                ```
+                #{Octopus.Action[Plan Apply].Output.TerraformPlanOutput}
+                ```
+                EOT
+            Octopus.Action.Manual.ResponsibleTeamIds = "global/everyone"
         }
     }
 }
