@@ -38,9 +38,9 @@ step "get-aws-resource-ids" {
         action_type = "Octopus.AwsRunScript"
         properties = {
             Octopus.Action.Aws.AssumeRole = "False"
-            Octopus.Action.Aws.Region = "#{PH.Terraform.AWS.Region}"
+            Octopus.Action.Aws.Region = "#{PH.TF.AWS.Region}"
             Octopus.Action.AwsAccount.UseInstanceRole = "False"
-            Octopus.Action.AwsAccount.Variable = "#{PH.Terraform.AWS.Account}"
+            Octopus.Action.AwsAccount.Variable = "#{PH.TF.AWS.Account}"
             Octopus.Action.RunOnServer = "true"
             Octopus.Action.Script.ScriptBody = <<-EOT
                 # Get the VPC
