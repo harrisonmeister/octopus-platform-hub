@@ -1,16 +1,6 @@
 name = "Base EC2 Terraform resources for Web servers"
 description = ""
 
-parameter "PH.TF.AWS.AMI.Search.Name" {
-    display_settings = {
-        Octopus.ControlType = "SingleLineText"
-    }
-    help_text = ""
-    id = "d6689fb1-6caa-4d3c-acd9-a1fa336293ae"
-    label = "AMI Search Name"
-    default_value = "ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server"
-}
-
 parameter "PH.TF.AWS.Region" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
@@ -21,6 +11,34 @@ parameter "PH.TF.AWS.Region" {
     default_value = "us-east-2"
 }
 
+parameter "PH.TF.AWS.S3.Bucket" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "e2bebcf9-cac8-4922-8fa3-8d3c65f2eb6f"
+    label = "S3 Bucket"
+    default_value = "markharrison.octopus.app"
+}
+
+parameter "PH.TF.AWS.S3.Key" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    id = "ecf72dfa-f4ed-4ce4-81d9-def6afb86402"
+    label = "S3 Key"
+    default_value = "#{Octopus.Project.Name | ToLower | Replace \" \" \"_\"}/#{Octopus.Environment.Name | ToLower | Replace \" \" \"_\"}/deployment-targets/state.json"
+}
+
+parameter "PH.TF.Octopus.APIKey" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "90f6cd03-14db-4eab-b7e7-c94f4ea88101"
+    label = "Octopus API Key"
+    default_value = ""
+}
+
 parameter "PH.TF.AWS.AMI.OwnerId" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
@@ -29,6 +47,79 @@ parameter "PH.TF.AWS.AMI.OwnerId" {
     id = "1b6c5ff4-0f39-4870-9df4-46023ff63f07"
     label = "AMI OwnerId"
     default_value = "099720109477"
+}
+
+parameter "PH.TF.AWS.AMI.Search.Name" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    id = "d6689fb1-6caa-4d3c-acd9-a1fa336293ae"
+    label = "AMI Search Name"
+    default_value = "ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server"
+}
+
+parameter "PH.TF.EC2.Name" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "577da98c-b36d-4b72-aa6a-d09420422229"
+    label = "EC2 Name"
+    default_value = ""
+}
+
+parameter "PH.TF.EC2.Instance.Type" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "499c1fa3-e94f-474e-ac97-08ff11c9e274"
+    label = "EC2 Instance type"
+    default_value = "t2.micro"
+}
+
+parameter "PH.TF.AWS.Subnets" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "3e0d8c52-2457-4125-9d6f-3e628aa78d64"
+    label = "Subnets"
+    default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.SubnetIds}"
+}
+
+parameter "PH.TF.EC2.AMI.ImageId" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "2eabffd1-7dfe-4eee-b5b0-21e573bc94ee"
+    label = "AMI ImageId"
+    default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.AMIId}"
+}
+
+parameter "PH.TF.AWS.SecurityGroup.Id" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "ca77722a-4aea-4d8a-875f-90ab13b75714"
+    label = "Security Group Id"
+    default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.SecurityGroupId}"
+}
+
+parameter "PH.TF.AWS.InternetGateway.Id" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "cc226ff2-2e39-469c-93aa-95df044826d9"
+    label = "Internet Gateway Id"
+    default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.InternetGatewayId}"
+}
+
+parameter "PH.TF.Octopus.TargetTag" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    id = "f65c85a9-7c61-4047-afea-e28bb571a027"
+    label = "Target Tag name"
+    default_value = ""
 }
 
 step "get-aws-resource-ids" {
@@ -94,6 +185,183 @@ step "get-aws-resource-ids" {
             Octopus.Action.Script.ScriptSource = "Inline"
             Octopus.Action.Script.Syntax = "PowerShell"
             OctopusUseBundledTooling = "False"
+        }
+
+        container {
+            image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
+        }
+    }
+}
+
+step "terraform-plan" {
+    name = "Terraform plan"
+
+    action {
+        action_type = "Octopus.TerraformPlan"
+        properties = {
+            Octopus.Action.Aws.AssumeRole = "False"
+            Octopus.Action.Aws.Region = "#{PH.TF.AWS.Region}"
+            Octopus.Action.AwsAccount.UseInstanceRole = "False"
+            Octopus.Action.AwsAccount.Variable = "#{PH.TF.AWS.Account}"
+            Octopus.Action.GoogleCloud.ImpersonateServiceAccount = "False"
+            Octopus.Action.GoogleCloud.UseVMServiceAccount = "True"
+            Octopus.Action.RunOnServer = "true"
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Terraform.AllowPluginDownloads = "True"
+            Octopus.Action.Terraform.AzureAccount = "False"
+            Octopus.Action.Terraform.GoogleCloudAccount = "False"
+            Octopus.Action.Terraform.ManagedAccount = "AWS"
+            Octopus.Action.Terraform.PlanJsonOutput = "False"
+            Octopus.Action.Terraform.RunAutomaticFileSubstitution = "True"
+            Octopus.Action.Terraform.Template = <<-EOT
+                terraform {
+                
+                  required_version = ">=0.12"
+                  
+                  backend "s3" {
+                    bucket = "#{PH.TF.AWS.S3.Bucket}"
+                    key = "#{PH.TF.AWS.S3.Key}"
+                    region = "#{PH.TF.AWS.Region}"
+                  }
+                
+                  required_providers {
+                      aws = {
+                          source = "hashicorp/aws"
+                          version = "~> 3.0"
+                      }
+                  }
+                }
+                
+                # Configure the AWS Provider
+                provider "aws" {
+                  region = "#{PH.TF.AWS.Region}"
+                }
+                
+                variable "octopus_aws_subnets" {
+                    type = list(string)
+                    default = [#{PH.TF.AWS.Subnets}]
+                }
+                
+                variable "octopus_aws_ec2_instance_type" {
+                    type = string
+                    default = "#{PH.TF.EC2.Instance.Type}"
+                }
+                
+                variable "octopus_aws_linux_ami_id" {
+                    type = string
+                    default = "#{PH.TF.EC2.AMI.ImageId}"
+                }
+                variable "octopus_aws_security_group_id" {
+                    type = string
+                    default = "#{PH.TF.AWS.SecurityGroup.Id}"
+                }
+                
+                variable "octopus_aws_internet_gateway_id" {
+                    type = string
+                    default = "#{PH.TF.AWS.InternetGateway.Id}"
+                }
+                
+                variable "ec2_instance_name" {
+                    type = string
+                    default = "#{PH.TF.EC2.Name | ToLower | Replace " " "_"}"
+                }
+                
+                resource "aws_instance" "web_server" {
+                  ami = "${var.octopus_aws_linux_ami_id}"
+                  instance_type = "${var.octopus_aws_ec2_instance_type}"
+                  subnet_id = var.octopus_aws_subnets[0]
+                  vpc_security_group_ids = ["${var.octopus_aws_security_group_id}"]
+                
+                    # script to run when created
+                    user_data = <<EOF
+                #!/bin/bash
+                serverUrl="#{Octopus.Web.ServerUri}"
+                serverCommsPort="10943"
+                apiKey="#{PH.TF.Octopus.APIKey}"
+                name=$HOSTNAME
+                environment="#{Octopus.Environment.Name}"
+                targetTag="#{PH.TF.Octopus.TargetTag}"
+                space="#{Octopus.Space.Name}"
+                configFilePath="/etc/octopus/default/tentacle-default.config"
+                applicationPath="/home/Octopus/Applications/"
+                
+                sudo apt update && sudo apt install --no-install-recommends gnupg curl ca-certificates apt-transport-https && \
+                sudo install -m 0755 -d /etc/apt/keyrings && \
+                curl -fsSL https://apt.octopus.com/public.key | sudo gpg --dearmor -o /etc/apt/keyrings/octopus.gpg && \
+                sudo chmod a+r /etc/apt/keyrings/octopus.gpg && \
+                echo \
+                  "deb [arch="$(dpkg --print-architecture)" signed-by=/etc/apt/keyrings/octopus.gpg] https://apt.octopus.com/ \
+                  stable main" | \
+                  sudo tee /etc/apt/sources.list.d/octopus.list > /dev/null && \
+                sudo apt update && sudo apt install tentacle
+                
+                # Install Docker
+                curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
+                sudo add-apt-repository "deb [arch=amd64] https://download.docker.com/linux/ubuntu focal stable"
+                sudo apt-get install docker-ce docker-ce-cli containerd.io -y
+                
+                # Download the Microsoft repository GPG keys
+                wget https://packages.microsoft.com/config/debian/10/packages-microsoft-prod.deb
+                
+                # Register the Microsoft repository GPG keys
+                sudo dpkg -i packages-microsoft-prod.deb
+                
+                # Update the list of products
+                sudo apt-get update
+                
+                # Install PowerShell
+                sudo apt-get install -y powershell
+                
+                # Install AWS CLI
+                sudo apt install unzip -y
+                sudo curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+                sudo unzip awscliv2.zip
+                sudo ./aws/install
+                
+                sudo apt-get install -y apt-transport-https ca-certificates curl
+                
+                # If the folder `/etc/apt/keyrings` does not exist, it should be created before the curl command, read the note below.
+                sudo mkdir -p -m 755 /etc/apt/keyrings
+                curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.29/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+                
+                # This overwrites any existing configuration in /etc/apt/sources.list.d/kubernetes.list
+                echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.29/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+                
+                sudo apt-get update
+                sudo apt-get install -y kubectl
+                
+                # Install helm
+                curl https://baltocdn.com/helm/signing.asc | gpg --dearmor | sudo tee /usr/share/keyrings/helm.gpg > /dev/null
+                sudo apt-get install apt-transport-https --yes
+                echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/helm.gpg] https://baltocdn.com/helm/stable/debian/ all main" | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
+                sudo apt-get update
+                sudo apt-get install helm
+                
+                # Install jq
+                sudo apt install jq -y
+                
+                # Install azure-cli
+                sudo apt install azure-cli -y
+                
+                # Install .NET
+                sudo apt-get install dotnet-sdk-8.0 -y
+                
+                # Configure and register target
+                /opt/octopus/tentacle/Tentacle create-instance --config "$configFilePath"
+                /opt/octopus/tentacle/Tentacle new-certificate --if-blank
+                /opt/octopus/tentacle/Tentacle configure --noListen True --reset-trust --app "$applicationPath"
+                echo "Registering the Tentacle $name with server $serverUrl in environment $environment with role $role"
+                /opt/octopus/tentacle/Tentacle register-with --server "$serverUrl" --apiKey "$apiKey" --space "$spaceName" --name "$name" --env "$environment" --role "$targetTag" --comms-style "TentacleActive" --server-comms-port $serverCommsPort
+                /opt/octopus/tentacle/Tentacle service --install --start
+                EOF
+                
+                  tags = {
+                    "Name" = "${var.ec2_instance_name}"
+                    "Owner" = "mark.harrison"
+                  }
+                }
+                EOT
+            Octopus.Action.Terraform.TemplateParameters = "{\"octopus_aws_subnets\":\"[#{PH.TF.AWS.Subnets}]\",\"octopus_aws_ec2_instance_type\":\"#{PH.TF.EC2.Instance.Type}\",\"octopus_aws_linux_ami_id\":\"#{PH.TF.EC2.AMI.ImageId}\",\"octopus_aws_security_group_id\":\"#{PH.TF.AWS.SecurityGroup.Id}\",\"octopus_aws_internet_gateway_id\":\"#{PH.TF.AWS.InternetGateway.Id}\",\"ec2_instance_name\":\"\\\"#{PH.TF.EC2.Name | ToLower | Replace \\\" \\\" \\\"_\\\"}\\\"\"}"
         }
 
         container {
