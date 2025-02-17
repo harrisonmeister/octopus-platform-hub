@@ -212,7 +212,7 @@ step "terraform-plan" {
             Octopus.Action.Aws.Region = "#{PH.TF.AWS.Region}"
             Octopus.Action.AwsAccount.UseInstanceRole = "False"
             Octopus.Action.AwsAccount.Variable = "#{PH.TF.AWS.Account}"
-            Octopus.Action.GitRepository.Source = "Project"
+            Octopus.Action.GitRepository.Source = "External"
             Octopus.Action.GoogleCloud.ImpersonateServiceAccount = "False"
             Octopus.Action.GoogleCloud.UseVMServiceAccount = "True"
             Octopus.Action.RunOnServer = "true"
@@ -228,6 +228,13 @@ step "terraform-plan" {
 
         container {
             image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
+        }
+
+        git_dependencies {
+            default_branch = "main"
+            git_credential_id = "GitCredentialIds-1"
+            git_credential_type = "Library"
+            repository_uri = "https://github.com/harrisonmeister/markharrison.octopus.app.git"
         }
     }
 }
@@ -261,7 +268,7 @@ step "terraform-apply" {
             Octopus.Action.Aws.Region = "#{PH.TF.AWS.Region}"
             Octopus.Action.AwsAccount.UseInstanceRole = "False"
             Octopus.Action.AwsAccount.Variable = "#{PH.TF.AWS.Account}"
-            Octopus.Action.GitRepository.Source = "Project"
+            Octopus.Action.GitRepository.Source = "External"
             Octopus.Action.GoogleCloud.ImpersonateServiceAccount = "False"
             Octopus.Action.GoogleCloud.UseVMServiceAccount = "True"
             Octopus.Action.RunOnServer = "true"
@@ -277,6 +284,13 @@ step "terraform-apply" {
 
         container {
             image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
+        }
+
+        git_dependencies {
+            default_branch = "main"
+            git_credential_id = "GitCredentialIds-1"
+            git_credential_type = "Library"
+            repository_uri = "https://github.com/harrisonmeister/markharrison.octopus.app.git"
         }
     }
 }
