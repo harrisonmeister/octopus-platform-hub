@@ -223,7 +223,7 @@ step "terraform-plan" {
             Octopus.Action.Terraform.ManagedAccount = "AWS"
             Octopus.Action.Terraform.PlanJsonOutput = "False"
             Octopus.Action.Terraform.RunAutomaticFileSubstitution = "True"
-            Octopus.Action.Terraform.TemplateDirectory = "markharrison.octopus.app/process-templates/health-solutions/ec2-terraform"
+            Octopus.Action.Terraform.TemplateDirectory = "process-templates/health-solutions/ec2-terraform"
         }
 
         container {
@@ -278,7 +278,7 @@ step "terraform-apply" {
             Octopus.Action.Terraform.ManagedAccount = "AWS"
             Octopus.Action.Terraform.PlanJsonOutput = "False"
             Octopus.Action.Terraform.RunAutomaticFileSubstitution = "True"
-            Octopus.Action.Terraform.TemplateDirectory = "markharrison.octopus.app/process-templates/health-solutions/ec2-terraform"
+            Octopus.Action.Terraform.TemplateDirectory = "process-templates/health-solutions/ec2-terraform"
         }
 
         container {
