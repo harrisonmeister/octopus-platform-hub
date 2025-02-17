@@ -130,3 +130,74 @@ parameter "PH.TF.Octopus.TargetTag" {
     label = "Target Tag name"
     default_value = ""
 }
+
+step "get-aws-resource-ids" {
+    name = "Get AWS Resource Ids"
+
+    action {
+        action_type = "Octopus.AwsRunScript"
+        properties = {
+            Octopus.Action.Aws.AssumeRole = "False"
+            Octopus.Action.Aws.Region = "#{PH.TF.AWS.Region}"
+            Octopus.Action.AwsAccount.UseInstanceRole = "False"
+            Octopus.Action.AwsAccount.Variable = "#{PH.TF.AWS.Account}"
+            Octopus.Action.RunOnServer = "true"
+            Octopus.Action.Script.ScriptBody = <<-EOT
+                # Get the VPC
+                $awsVpc = (aws ec2 describe-vpcs --filter Name=tag:Name,Values="demo-vpc" --output json | ConvertFrom-Json)
+                
+                # Set output variable for Vpc id
+                Write-Host "Setting output variable VpcId with value $($awsVpc.Vpcs[0].VpcId)"
+                Set-OctopusVariable -name "VpcId" -value $awsVpc.Vpcs[0].VpcId
+                
+                # Get Security Group Id
+                $awsSecurityGroup = (aws ec2 describe-security-groups --filter Name=tag:Name,Values="demo-security-group" --output json | ConvertFrom-Json)
+                
+                # Set output variable for security group id
+                Write-Host "Setting output variable SecurityGroupId with value $($awsSecurityGroup.SecurityGroups[0].GroupId)"
+                Set-OctopusVariable -Name "SecurityGroupId" -value $awsSecurityGroup.SecurityGroups[0].GroupId
+                
+                # Get Subnets
+                $awsSubnets = (aws ec2 describe-subnets --filter Name=vpc-id,Values="$($awsVpc.Vpcs[0].VpcId)" Name=tag:Name,Values="demo-*" --output json | ConvertFrom-Json)
+                
+                # Loop through results and record subnet ids
+                $subnetIds = @()
+                foreach ($subnet in $awsSubnets.Subnets)
+                {
+                	# Add subnet id to array
+                    $subnetIds += $subnet.SubnetId
+                }
+                
+                # Set the subnet id output variable
+                Write-Host "Setting output variable SubnetIds with value $("$($subnetIds | Join-String -DoubleQuote -Separator ',')")"
+                Set-OctopusVariable -Name "SubnetIds" -value "$($subnetIds | Join-String -DoubleQuote -Separator ',')"
+                
+                # Get the Internet Gateway
+                $awsInternetGateway = (aws ec2 describe-internet-gateways --filter Name="attachment.vpc-id",Values="$($awsVpc.Vpcs[0].VpcId)" --output json | ConvertFrom-Json)
+                
+                # Set the internet gateway output variable
+                Write-Host "Setting output variable InternetGatewayId with value $($awsInternetGateway.InternetGateways[0].InternetGatewayId)"
+                Set-OctopusVariable -Name "InternetGatewayId" -value $awsInternetGateway.InternetGateways[0].InternetGatewayId
+                
+                # Get list of ami
+                $awsImages = (aws ec2 describe-images --filters "Name=architecture,Values=x86_64" "Name=virtualization-type,Values=hvm" "Name=root-device-type,Values=ebs" "Name=ena-support,Values=true" "Name=name,Values=*#{PH.TF.AWS.AMI.Search.Name}*" --region "#{PH.TF.AWS.Region}" --owner "#{PH.TF.AWS.AMI.OwnerId}" | ConvertFrom-Json)
+                
+                # Sort list by creationdate and choose the latest version
+                $awsImage = ($awsImages.Images | Sort-Object -Property {$_.CreationDate} -Descending)[0]
+                
+                # Set the ami id output variable
+                Write-Host "Setting output variable AMIId with value $($awsImage.ImageId)"
+                Set-OctopusVariable -Name "AMIId" -value $awsImage.ImageId
+                
+                
+                EOT
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Script.Syntax = "PowerShell"
+            OctopusUseBundledTooling = "False"
+        }
+
+        container {
+            image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
+        }
+    }
+}
