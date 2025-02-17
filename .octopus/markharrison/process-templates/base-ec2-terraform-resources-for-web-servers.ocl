@@ -405,6 +405,7 @@ step "terraform-apply" {
             Octopus.Action.AwsAccount.Variable = "#{PH.TF.AWS.Account}"
             Octopus.Action.GoogleCloud.ImpersonateServiceAccount = "False"
             Octopus.Action.GoogleCloud.UseVMServiceAccount = "True"
+            Octopus.Action.RunOnServer = "true"
             Octopus.Action.Script.ScriptSource = "Inline"
             Octopus.Action.Terraform.AllowPluginDownloads = "True"
             Octopus.Action.Terraform.AzureAccount = "False"
@@ -556,6 +557,10 @@ step "terraform-apply" {
                 }
                 EOT
             Octopus.Action.Terraform.TemplateParameters = "{\"octopus_aws_subnets\":\"[#{PH.TF.AWS.Subnets}]\",\"octopus_aws_ec2_instance_type\":\"#{PH.TF.EC2.Instance.Type}\",\"octopus_aws_linux_ami_id\":\"#{PH.TF.EC2.AMI.ImageId}\",\"octopus_aws_security_group_id\":\"#{PH.TF.AWS.SecurityGroup.Id}\",\"octopus_aws_internet_gateway_id\":\"#{PH.TF.AWS.InternetGateway.Id}\"}"
+        }
+
+        container {
+            image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
         }
     }
 }
