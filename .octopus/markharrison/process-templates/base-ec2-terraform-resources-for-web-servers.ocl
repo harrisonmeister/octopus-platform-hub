@@ -289,14 +289,12 @@ step "terraform-plan" {
                 configFilePath="/etc/octopus/default/tentacle-default.config"
                 applicationPath="/home/Octopus/Applications/"
                 
+                sudo mkdir -m 755 -p //usr/share/keyrings
                 sudo apt update && sudo apt install --no-install-recommends gnupg curl ca-certificates apt-transport-https && \
                 wget -O- https://apt.octopus.com/public.key | gpg --dearmor | 
                 sudo tee /usr/share/keyrings/octopus.gpg > /dev/null
                 
-                echo \
-                  "deb [arch="$(dpkg --print-architecture)" signed-by=/usr/share/keyrings/octopus.gpg] https://apt.octopus.com/ \
-                  stable main" | \
-                  sudo tee /etc/apt/sources.list.d/octopus.list > /dev/null 
+                echo "deb [arch="$(dpkg --print-architecture)" signed-by=/usr/share/keyrings/octopus.gpg] https://apt.octopus.com/ stable main" | sudo tee /etc/apt/sources.list.d/octopus.list > /dev/null 
                 sudo apt update && sudo apt install tentacle -y
                 
                 # Install Docker
@@ -480,14 +478,12 @@ step "terraform-apply" {
                 configFilePath="/etc/octopus/default/tentacle-default.config"
                 applicationPath="/home/Octopus/Applications/"
                 
+                sudo mkdir -m 755 -p //usr/share/keyrings
                 sudo apt update && sudo apt install --no-install-recommends gnupg curl ca-certificates apt-transport-https && \
                 wget -O- https://apt.octopus.com/public.key | gpg --dearmor | 
                 sudo tee /usr/share/keyrings/octopus.gpg > /dev/null
                 
-                echo \
-                  "deb [arch="$(dpkg --print-architecture)" signed-by=/usr/share/keyrings/octopus.gpg] https://apt.octopus.com/ \
-                  stable main" | \
-                  sudo tee /etc/apt/sources.list.d/octopus.list > /dev/null 
+                echo "deb [arch="$(dpkg --print-architecture)" signed-by=/usr/share/keyrings/octopus.gpg] https://apt.octopus.com/ stable main" | sudo tee /etc/apt/sources.list.d/octopus.list > /dev/null 
                 sudo apt update && sudo apt install tentacle -y
                 
                 # Install Docker
