@@ -285,23 +285,21 @@ step "terraform-plan" {
                 name=$HOSTNAME
                 environment="#{Octopus.Environment.Name}"
                 targetTag="#{PH.TF.Octopus.TargetTag}"
-                space="#{Octopus.Space.Name}"
+                spaceName="#{Octopus.Space.Name}"
                 configFilePath="/etc/octopus/default/tentacle-default.config"
                 applicationPath="/home/Octopus/Applications/"
                 
                 echo "Downloading Octopus GPG key"
-                wget -O- https://apt.octopus.com/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/octopus.gpg
+                wget -O- https://apt.octopus.com/public.key | gpg --dearmor | sudo tee /etc/apt/keyrings/octopus.gpg
                 
-                sudo mkdir -m 755 -p /usr/share/keyrings
                 sudo apt update && sudo apt install --no-install-recommends gnupg curl ca-certificates apt-transport-https
                 
-                echo "deb [arch="$(dpkg --print-architecture)" signed-by=/usr/share/keyrings/octopus.gpg] https://apt.octopus.com/ stable main" | sudo tee /etc/apt/sources.list.d/octopus.list > /dev/null 
+                echo "deb [arch="$(dpkg --print-architecture)" signed-by=/etc/apt/keyrings/octopus.gpg] https://apt.octopus.com/ stable main" | sudo tee /etc/apt/sources.list.d/octopus.list > /dev/null 
                 sudo apt update && sudo apt install tentacle -y
                 
                 # Install Docker
-                curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
-                sudo add-apt-repository "deb [arch=amd64] https://download.docker.com/linux/ubuntu focal stable"
-                sudo apt-get install docker-ce docker-ce-cli containerd.io -y
+                curl -fsSL https://get.docker.com -o get-docker.sh
+                sudo sh get-docker.sh
                 
                 # Download the Microsoft repository GPG keys
                 wget https://packages.microsoft.com/config/debian/10/packages-microsoft-prod.deb
@@ -315,28 +313,21 @@ step "terraform-plan" {
                 # Install PowerShell
                 sudo apt-get install -y powershell
                 
-                # Install AWS CLI
-                sudo apt install unzip -y
-                sudo curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
-                sudo unzip awscliv2.zip
-                sudo ./aws/install
-                
-                sudo apt-get install -y apt-transport-https ca-certificates curl
-                
-                # If the folder `/etc/apt/keyrings` does not exist, it should be created before the curl command, read the note below.
-                sudo mkdir -p -m 755 /etc/apt/keyrings
-                curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.29/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+                # Install kubectl
+                curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.32/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+                sudo chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg
                 
                 # This overwrites any existing configuration in /etc/apt/sources.list.d/kubernetes.list
-                echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.29/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+                echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.32/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+                sudo chmod 644 /etc/apt/sources.list.d/kubernetes.list 
                 
                 sudo apt-get update
                 sudo apt-get install -y kubectl
                 
                 # Install helm
-                curl https://baltocdn.com/helm/signing.asc | gpg --dearmor | sudo tee /usr/share/keyrings/helm.gpg > /dev/null
+                curl https://baltocdn.com/helm/signing.asc | gpg --dearmor | sudo tee /etc/apt/keyrings/helm.gpg > /dev/null
                 sudo apt-get install apt-transport-https --yes
-                echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/helm.gpg] https://baltocdn.com/helm/stable/debian/ all main" | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
+                echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/helm.gpg] https://baltocdn.com/helm/stable/debian/ all main" | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
                 sudo apt-get update
                 sudo apt-get install helm
                 
@@ -475,23 +466,21 @@ step "terraform-apply" {
                 name=$HOSTNAME
                 environment="#{Octopus.Environment.Name}"
                 targetTag="#{PH.TF.Octopus.TargetTag}"
-                space="#{Octopus.Space.Name}"
+                spaceName="#{Octopus.Space.Name}"
                 configFilePath="/etc/octopus/default/tentacle-default.config"
                 applicationPath="/home/Octopus/Applications/"
                 
                 echo "Downloading Octopus GPG key"
-                wget -O- https://apt.octopus.com/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/octopus.gpg
+                wget -O- https://apt.octopus.com/public.key | gpg --dearmor | sudo tee /etc/apt/keyrings/octopus.gpg
                 
-                sudo mkdir -m 755 -p /usr/share/keyrings
                 sudo apt update && sudo apt install --no-install-recommends gnupg curl ca-certificates apt-transport-https
                 
-                echo "deb [arch="$(dpkg --print-architecture)" signed-by=/usr/share/keyrings/octopus.gpg] https://apt.octopus.com/ stable main" | sudo tee /etc/apt/sources.list.d/octopus.list > /dev/null 
+                echo "deb [arch="$(dpkg --print-architecture)" signed-by=/etc/apt/keyrings/octopus.gpg] https://apt.octopus.com/ stable main" | sudo tee /etc/apt/sources.list.d/octopus.list > /dev/null 
                 sudo apt update && sudo apt install tentacle -y
                 
                 # Install Docker
-                curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
-                sudo add-apt-repository "deb [arch=amd64] https://download.docker.com/linux/ubuntu focal stable"
-                sudo apt-get install docker-ce docker-ce-cli containerd.io -y
+                curl -fsSL https://get.docker.com -o get-docker.sh
+                sudo sh get-docker.sh
                 
                 # Download the Microsoft repository GPG keys
                 wget https://packages.microsoft.com/config/debian/10/packages-microsoft-prod.deb
@@ -505,28 +494,21 @@ step "terraform-apply" {
                 # Install PowerShell
                 sudo apt-get install -y powershell
                 
-                # Install AWS CLI
-                sudo apt install unzip -y
-                sudo curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
-                sudo unzip awscliv2.zip
-                sudo ./aws/install
-                
-                sudo apt-get install -y apt-transport-https ca-certificates curl
-                
-                # If the folder `/etc/apt/keyrings` does not exist, it should be created before the curl command, read the note below.
-                sudo mkdir -p -m 755 /etc/apt/keyrings
-                curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.29/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+                # Install kubectl
+                curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.32/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+                sudo chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg
                 
                 # This overwrites any existing configuration in /etc/apt/sources.list.d/kubernetes.list
-                echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.29/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+                echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.32/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+                sudo chmod 644 /etc/apt/sources.list.d/kubernetes.list 
                 
                 sudo apt-get update
                 sudo apt-get install -y kubectl
                 
                 # Install helm
-                curl https://baltocdn.com/helm/signing.asc | gpg --dearmor | sudo tee /usr/share/keyrings/helm.gpg > /dev/null
+                curl https://baltocdn.com/helm/signing.asc | gpg --dearmor | sudo tee /etc/apt/keyrings/helm.gpg > /dev/null
                 sudo apt-get install apt-transport-https --yes
-                echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/helm.gpg] https://baltocdn.com/helm/stable/debian/ all main" | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
+                echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/helm.gpg] https://baltocdn.com/helm/stable/debian/ all main" | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
                 sudo apt-get update
                 sudo apt-get install helm
                 
