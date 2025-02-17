@@ -236,3 +236,42 @@ step "destroy-terraform-resources" {
         }
     }
 }
+
+step "remove-tentacle-from-octopus" {
+    name = "Remove Tentacle from Octopus"
+
+    action {
+        action_type = "Octopus.Script"
+        properties = {
+            Octopus.Action.RunOnServer = "true"
+            Octopus.Action.Script.ScriptBody = <<-EOT
+                [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+                
+                $OctopusURL = $OctopusParameters["Octopus.Web.ServerUri"]
+                $APIKey = $OctopusParameters["PH.TF.Octopus.APIKey"]
+                $SpaceId = $OctopusParameters["Octopus.Space.Id"]
+                $targetTag = $OctopusParameters["PH.TF.Octopus.TargetTag"]
+                $environmentId = $OctopusParameters["Octopus.Environment.Id"]
+                
+                $header = @{ "X-Octopus-ApiKey" = $APIKey }
+                
+                Write-Host "Getting a list of all machines matching tags '$targetTag' in environment: '$environmentId'"
+                
+                write-highlight "$OctopusUrl/api/$SpaceId/machines?skip=0&take=1000&roles=$targetTag&environmentIds=$environmentId"
+                $targetList = (Invoke-RestMethod "$OctopusUrl/api/$SpaceId/machines?skip=0&take=1000&commStyles=TentacleActive&roles=$template" -Headers $header)
+                
+                foreach($target in $targetList.Items)
+                {
+                	$targetId = $target.Id
+                    Write-Highlight "Deleting the target $targetId because the name matches the template"
+                    $deleteResponse = (Invoke-RestMethod "$OctopusUrl/api/$SpaceId/machines/$targetId" -Headers $header -Method Delete)
+                
+                    Write-Host "Delete Response $deleteResponse"    
+                }
+                EOT
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Script.Syntax = "PowerShell"
+            OctopusUseBundledTooling = "False"
+        }
+    }
+}
