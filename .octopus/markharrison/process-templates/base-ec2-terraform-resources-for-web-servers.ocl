@@ -288,8 +288,7 @@ step "terraform-apply" {
 
         git_dependencies {
             default_branch = "main"
-            git_credential_id = "GitCredentialIds-1"
-            git_credential_type = "Library"
+            git_credential_type = "Anonymous"
             repository_uri = "https://github.com/harrisonmeister/markharrison.octopus.app.git"
         }
     }
