@@ -1,4 +1,4 @@
-name = "Terraform EC2 image web template"
+name = "Create Terraform EC2 image web template"
 description = ""
 
 parameter "PH.TF.AWS.Region" {
