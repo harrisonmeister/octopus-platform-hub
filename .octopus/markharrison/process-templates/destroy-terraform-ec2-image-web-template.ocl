@@ -201,3 +201,38 @@ step "get-aws-resource-ids" {
         }
     }
 }
+
+step "destroy-terraform-resources" {
+    name = "Destroy Terraform resources"
+
+    action {
+        action_type = "Octopus.TerraformDestroy"
+        properties = {
+            Octopus.Action.Aws.Region = "#{PH.TF.AWS.Region}"
+            Octopus.Action.AwsAccount.UseInstanceRole = "False"
+            Octopus.Action.AwsAccount.Variable = "#{PH.TF.AWS.Account}"
+            Octopus.Action.GitRepository.Source = "External"
+            Octopus.Action.GoogleCloud.ImpersonateServiceAccount = "False"
+            Octopus.Action.GoogleCloud.UseVMServiceAccount = "True"
+            Octopus.Action.RunOnServer = "true"
+            Octopus.Action.Script.ScriptSource = "GitRepository"
+            Octopus.Action.Terraform.AllowPluginDownloads = "False"
+            Octopus.Action.Terraform.AzureAccount = "False"
+            Octopus.Action.Terraform.GoogleCloudAccount = "False"
+            Octopus.Action.Terraform.ManagedAccount = "AWS"
+            Octopus.Action.Terraform.PlanJsonOutput = "False"
+            Octopus.Action.Terraform.RunAutomaticFileSubstitution = "True"
+            Octopus.Action.Terraform.TemplateDirectory = "process-templates/health-solutions/ec2-terraform"
+        }
+
+        container {
+            image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
+        }
+
+        git_dependencies {
+            default_branch = "main"
+            git_credential_type = "Anonymous"
+            repository_uri = "https://github.com/harrisonmeister/markharrison.octopus.app.git"
+        }
+    }
+}
