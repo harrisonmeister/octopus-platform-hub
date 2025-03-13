@@ -6,9 +6,7 @@ parameter "PH.TF.AWS.Region" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "013de6e3-63fc-4886-a357-c6671ee9d293"
     label = "AWS Region Code"
-    default_value = "us-east-2"
 }
 
 parameter "PH.TF.AWS.S3.Bucket" {
@@ -16,9 +14,7 @@ parameter "PH.TF.AWS.S3.Bucket" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "ff3de65c-064b-4841-8bb1-13722d95e20a"
     label = "S3 Bucket"
-    default_value = "markharrison.octopus.app"
 }
 
 parameter "PH.TF.AWS.S3.Key" {
@@ -26,9 +22,7 @@ parameter "PH.TF.AWS.S3.Key" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "7e4328c5-2265-417f-b4b5-131b296e7981"
     label = "S3 Key"
-    default_value = "#{Octopus.Project.Name | ToLower | Replace \" \" \"_\"}/#{Octopus.Environment.Name | ToLower | Replace \" \" \"_\"}/deployment-targets/state.json"
 }
 
 parameter "PH.TF.Octopus.APIKey" {
@@ -36,9 +30,7 @@ parameter "PH.TF.Octopus.APIKey" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "f3339159-0cb1-4270-b603-9bfc3ac6de5d"
     label = "Octopus API Key"
-    default_value = ""
 }
 
 parameter "PH.TF.AWS.AMI.OwnerId" {
@@ -46,9 +38,7 @@ parameter "PH.TF.AWS.AMI.OwnerId" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = "Default is: `099720109477` (Canonical)"
-    id = "98dbdf10-4c51-43b0-85e8-39fb86d4403e"
     label = "AMI OwnerId"
-    default_value = "099720109477"
 }
 
 parameter "PH.TF.AWS.AMI.Search.Name" {
@@ -56,9 +46,7 @@ parameter "PH.TF.AWS.AMI.Search.Name" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "7c38f7b0-23b1-42ba-8270-c0340ee44a97"
     label = "AMI Search Name"
-    default_value = "ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server"
 }
 
 parameter "PH.TF.EC2.Name" {
@@ -66,9 +54,7 @@ parameter "PH.TF.EC2.Name" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "3493c31b-8a16-4c3a-adea-7d708cb23e6b"
     label = "EC2 Name"
-    default_value = ""
 }
 
 parameter "PH.TF.EC2.Instance.Type" {
@@ -76,9 +62,7 @@ parameter "PH.TF.EC2.Instance.Type" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "714ef8a8-b89d-4dfb-90bb-a3e1cd939949"
     label = "EC2 Instance type"
-    default_value = "t2.micro"
 }
 
 parameter "PH.TF.AWS.Subnets" {
@@ -86,9 +70,7 @@ parameter "PH.TF.AWS.Subnets" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "2ef31f52-8058-441a-8503-bb3922ecabd6"
     label = "Subnets"
-    default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.SubnetIds}"
 }
 
 parameter "PH.TF.EC2.AMI.ImageId" {
@@ -96,9 +78,7 @@ parameter "PH.TF.EC2.AMI.ImageId" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "e4896283-f3b8-4a38-972b-e1851ffec813"
     label = "AMI ImageId"
-    default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.AMIId}"
 }
 
 parameter "PH.TF.AWS.SecurityGroup.Id" {
@@ -106,9 +86,7 @@ parameter "PH.TF.AWS.SecurityGroup.Id" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "4e665729-ef5a-42b6-836f-0ccd9458845c"
     label = "Security Group Id"
-    default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.SecurityGroupId}"
 }
 
 parameter "PH.TF.AWS.InternetGateway.Id" {
@@ -116,9 +94,7 @@ parameter "PH.TF.AWS.InternetGateway.Id" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "4900090f-152c-4cd0-a05e-d44f2fa4aae0"
     label = "Internet Gateway Id"
-    default_value = "#{Octopus.Action[Get AWS Resource Ids].Output.InternetGatewayId}"
 }
 
 parameter "PH.TF.Octopus.TargetTag" {
@@ -126,9 +102,7 @@ parameter "PH.TF.Octopus.TargetTag" {
         Octopus.ControlType = "SingleLineText"
     }
     help_text = ""
-    id = "e54dcce2-8519-402c-93c2-e5793cfc136e"
     label = "Target Tag name"
-    default_value = ""
 }
 
 step "get-aws-resource-ids" {
