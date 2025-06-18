@@ -22,6 +22,22 @@ parameter "PH.CF.StackName" {
     label = "Stack Name"
 }
 
+parameter "PH.CF.ContainerFeed" {
+    display_settings = {
+        Octopus.ControlType = "Feed"
+    }
+    help_text = ""
+    label = "Container Feed"
+}
+
+parameter "PH.CF.WorkerPool" {
+    display_settings = {
+        Octopus.ControlType = "WorkerPool"
+    }
+    help_text = ""
+    label = "Worker Pool"
+}
+
 step "deploy-aws-cloudformation-template" {
     name = "Deploy AWS CloudFormation template"
 
@@ -87,8 +103,10 @@ step "deploy-aws-cloudformation-template" {
             Octopus.Action.AwsAccount.Variable = "#{PH.CF.AWSAccount}"
             Octopus.Action.RunOnServer = "true"
         }
+        worker_pool_variable = "#{PH.CF.WorkerPool}"
 
         container {
+            feed = "#{PH.CF.ContainerFeed}"
             image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
         }
     }
