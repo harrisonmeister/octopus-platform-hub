@@ -105,6 +105,22 @@ parameter "PH.TF.Octopus.TargetTag" {
     label = "Target Tag name"
 }
 
+parameter "PH.TF.ContainerFeed" {
+    display_settings = {
+        Octopus.ControlType = "Feed"
+    }
+    help_text = ""
+    label = "Container Feed"
+}
+
+parameter "PH.TF.WorkerPool" {
+    display_settings = {
+        Octopus.ControlType = "WorkerPool"
+    }
+    help_text = ""
+    label = "Worker Pool"
+}
+
 step "get-aws-resource-ids" {
     name = "Get AWS Resource Ids"
 
@@ -169,8 +185,10 @@ step "get-aws-resource-ids" {
             Octopus.Action.Script.Syntax = "PowerShell"
             OctopusUseBundledTooling = "False"
         }
+        worker_pool_variable = "#{PH.TF.WorkerPool}"
 
         container {
+            feed = "#{PH.TF.ContainerFeed}"
             image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
         }
     }
@@ -199,8 +217,10 @@ step "terraform-plan" {
             Octopus.Action.Terraform.RunAutomaticFileSubstitution = "True"
             Octopus.Action.Terraform.TemplateDirectory = "process-templates/health-solutions/ec2-terraform"
         }
+        worker_pool_variable = "#{PH.TF.WorkerPool}"
 
         container {
+            feed = "#{PH.TF.ContainerFeed}"
             image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
         }
 
@@ -254,8 +274,10 @@ step "terraform-apply" {
             Octopus.Action.Terraform.RunAutomaticFileSubstitution = "True"
             Octopus.Action.Terraform.TemplateDirectory = "process-templates/health-solutions/ec2-terraform"
         }
+        worker_pool_variable = "#{PH.TF.WorkerPool}"
 
         container {
+            feed = "#{PH.TF.ContainerFeed}"
             image = "octopusdeploy/worker-tools:6.4.0-ubuntu.22.04"
         }
 
