@@ -28,7 +28,7 @@ conditions {
             not manual_approval_step_skipped
         }
 
-        result := {"allowed": false, "Reason": "Step: 'Deployment Approval' cannot be for a production deployment."} if {
+        result := {"allowed": false, "Reason": "Step: 'Deployment Approval' cannot be skipped for a production deployment."} if {
             is_production
             manual_approval_step_skipped
         }
