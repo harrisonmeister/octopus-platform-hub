@@ -37,9 +37,7 @@ conditions {
         }
 
         is_production if {
-            some env in data.Environments
-            env.Slug == "production"
-            input.Environment.Id == env.Id
+            input.Environment.Slug == "production"
         }
 
         result := {"allowed": true} if not is_production        
