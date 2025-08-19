@@ -1,47 +1,34 @@
 name = "Manual Approval Required"
 description = "Require an Approval step for Production deployments"
 ViolationReason = "Manual Approval is required to deploy to production"
+content = <<-EOT
+package production_manual_approval_required
 
-scope {
-    rego = <<-EOT
-        package production_manual_approval_required
+default result := {"allowed": false }
 
-		default evaluate := false
-
-		evaluate := true if startswith(input.Space.Name, "Health")
-    EOT
+result := {"allowed": true} if {
+	is_production
+	some step in input.Steps
+	step.ActionType == "Octopus.Manual"
+	not manual_intervention_skipped
 }
 
-conditions {
-    rego = <<-EOT
-        package production_manual_approval_required
-
-        default result := {"allowed": false}
-        
-        is_production if {
-            some env in data.Environments
-            env.Slug == "production"
-            input.Environment.Id == env.Id
-        }
-
-        result := {"allowed": true} if not is_production
-
-        result := {"allowed": true} if {
-            is_production
-            some step in input.Steps
-            step.ActionType == "Octopus.Manual"
-            not manual_approval_step_skipped
-        }
-
-        result := {"allowed": false, "Reason": "Manual intervention step cannot be skipped in production environment"} if {
-            is_production
-            manual_approval_step_skipped
-        }
-
-        manual_approval_step_skipped if {
-            some step in input.Steps
-            step.Id in input.SkippedSteps
-            step.ActionType == "Octopus.Manual"
-        }        
-    EOT
+result := {"allowed": false, "Reason": "Manual intervention step cannot be skipped in production environment"} if {
+	is_production
+	manual_intervention_skipped
 }
+
+manual_intervention_skipped if {
+	some step in input.Steps
+	step.Id in input.SkippedSteps
+	step.ActionType == "Octopus.Manual"
+}
+
+result := {"allowed": true} if not is_production
+
+is_production if {
+	some env in data.Environments
+	env.Slug == "production"
+	input.EnvironmentId == env.Id
+}
+EOT
