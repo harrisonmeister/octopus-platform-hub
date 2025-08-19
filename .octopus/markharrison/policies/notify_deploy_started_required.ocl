@@ -14,7 +14,7 @@ scope {
 
 conditions {
     rego = <<-EOT
-        package slack_deployment_started_required
+        package notify_deploy_started_required
 
         default result := {"allowed": false}
         
