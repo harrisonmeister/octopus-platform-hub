@@ -8,7 +8,10 @@ scope {
 
 		default evaluate := false
 
-		evaluate := true if startswith(input.Space.Name, "Health")
+        evaluate := true if {
+            startswith(input.Space.Name, "Health")
+            input.Project.Slug == "dynamic-diagnostics"
+        }
     EOT
 }
 

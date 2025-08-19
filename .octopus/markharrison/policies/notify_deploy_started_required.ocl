@@ -1,0 +1,37 @@
+name = "Deployment Started Notification Required"
+description = "Require a slack notification step for all deployments started"
+ViolationReason = "Slack notification"
+
+scope {
+    rego = <<-EOT
+        package notify_deploy_started_required
+
+		default evaluate := false
+
+		evaluate := true if startswith(input.Space.Name, "Health")
+    EOT
+}
+
+conditions {
+    rego = <<-EOT
+        package slack_deployment_started_required
+
+        default result := {"allowed": false}
+        
+        result := {"allowed": true} if {
+            some step in input.Steps
+            step.Slug == "notify-deployment-start"
+            not notify_deploy_started_skipped
+        }
+
+        result := {"allowed": false, "Reason": "Deployment started notification cannot be skipped"} if {
+            notify_deploy_started_skipped
+        }
+
+        notify_deploy_started_skipped if {
+            some step in input.Steps
+            step.Id in input.SkippedSteps
+            step.Slug == "notify-deployment-start"
+        }       
+    EOT
+}
