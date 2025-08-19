@@ -38,6 +38,16 @@ parameter "PH.CF.WorkerPool" {
     label = "Worker Pool"
 }
 
+parameter "PH.CF.AWSAccount" {
+    display_settings = {
+        Octopus.ControlType = "AmazonWebServicesAccount"
+    }
+    help_text = ""
+    label = "AWS Account"
+
+    value "ph-aws-account" {}
+}
+
 step "deploy-aws-cloudformation-template" {
     name = "Deploy AWS CloudFormation template"
 
