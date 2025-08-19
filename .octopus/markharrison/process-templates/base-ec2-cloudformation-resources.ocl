@@ -44,8 +44,6 @@ parameter "PH.CF.AWSAccount" {
     }
     help_text = ""
     label = "AWS Account"
-
-    value "ph-aws-account" {}
 }
 
 step "deploy-aws-cloudformation-template" {
