@@ -121,6 +121,16 @@ parameter "PH.TF.WorkerPool" {
     label = "Worker Pool"
 }
 
+parameter "PH.TF.AWS.Account" {
+    display_settings = {
+        Octopus.ControlType = "AmazonWebServicesAccount"
+    }
+    help_text = ""
+    label = "AWS Account"
+
+    value "ph-aws-account" {}
+}
+
 step "get-aws-resource-ids" {
     name = "Get AWS Resource Ids"
 
