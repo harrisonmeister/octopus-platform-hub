@@ -8,7 +8,7 @@ scope {
 
 		default evaluate := false
 
-		evaluate := true if startswith(input.Space.Name, "Health Solutions")
+		evaluate := true if startswith(input.Space.Name, "Health")
     EOT
 }
 
@@ -42,10 +42,6 @@ conditions {
             some step in input.Steps
             step.Id in input.SkippedSteps
             step.ActionType == "Octopus.Manual"
-        }
-
-        result := {"allowed": true} if not is_production
-
-        
+        }        
     EOT
 }
