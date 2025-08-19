@@ -127,6 +127,8 @@ parameter "PH.TF.AWS.Account" {
     }
     help_text = ""
     label = "AWS Account"
+
+    value "ph-aws-account" {}
 }
 
 step "get-aws-resource-ids" {
