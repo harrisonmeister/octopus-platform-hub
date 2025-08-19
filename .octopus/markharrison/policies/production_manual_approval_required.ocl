@@ -18,14 +18,6 @@ conditions {
 
         default result := {"allowed": false}
         
-        is_production if {
-            some env in data.Environments
-            env.Slug == "production"
-            input.Environment.Id == env.Id
-        }
-
-        result := {"allowed": true} if not is_production
-
         result := {"allowed": true} if {
             is_production
             some step in input.Steps
@@ -42,6 +34,14 @@ conditions {
             some step in input.Steps
             step.Id in input.SkippedSteps
             step.ActionType == "Octopus.Manual"
-        }        
+        }
+
+        is_production if {
+            some env in data.Environments
+            env.Slug == "production"
+            input.Environment.Id == env.Id
+        }
+
+        result := {"allowed": true} if not is_production        
     EOT
 }
