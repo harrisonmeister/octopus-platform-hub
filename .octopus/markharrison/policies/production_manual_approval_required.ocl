@@ -11,6 +11,7 @@ scope {
         evaluate := true if {
             startswith(input.Space.Name, "Health")
             input.Project.Slug == "dynamic-diagnostics"
+            not input.Runbook
         }
     EOT
 }
