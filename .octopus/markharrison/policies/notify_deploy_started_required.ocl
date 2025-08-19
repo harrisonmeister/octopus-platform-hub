@@ -24,7 +24,7 @@ conditions {
             not notify_deploy_started_skipped
         }
 
-        result := {"allowed": false, "Reason": "Deployment started notification cannot be skipped"} if {
+        result := {"allowed": false, "Reason": "Step: 'Notify deployment start' cannot be skipped."} if {
             notify_deploy_started_skipped
         }
 
