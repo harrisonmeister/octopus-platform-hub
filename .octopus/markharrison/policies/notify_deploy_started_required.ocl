@@ -12,7 +12,7 @@ scope {
             startswith(input.Space.Name, "Health")
         }
 
-        is_evaluated_environment {
+        is_evaluated_environment if {
             input.Environment.Slug == env
             env := ["test", "staging", "production"][_]
         }
