@@ -13,8 +13,8 @@ scope {
         }
 
         is_evaluated_environment if {
-            input.Environment.Slug == env
-            env := ["test", "staging", "production"][_]
+            envs := ["test", "staging", "production"]
+            input.Environment.Slug in envs
         }
 
         is_deployment_task if {
