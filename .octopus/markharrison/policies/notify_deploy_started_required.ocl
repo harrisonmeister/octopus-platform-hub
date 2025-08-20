@@ -8,9 +8,23 @@ scope {
 
 		default evaluate := false
 
-		evaluate := true if {
+        is_health_solutions_space if {
             startswith(input.Space.Name, "Health")
+        }
+
+        is_evaluated_environment {
+            input.Environment.Slug == env
+            env := ["test", "staging", "production"][_]
+        }
+
+        is_deployment_task if {
             not input.Runbook
+        }
+
+		evaluate := true if {
+            is_health_solutions_space
+            is_evaluated_environment
+            is_deployment_task
         }
     EOT
 }
