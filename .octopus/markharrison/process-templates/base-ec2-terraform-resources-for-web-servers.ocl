@@ -2,7 +2,7 @@ name = "Create Terraform EC2 image web template"
 description = ""
 
 icon {
-    color = "#D63D3D"
+    color = "#00874D"
     id = "rocket"
 }
 
