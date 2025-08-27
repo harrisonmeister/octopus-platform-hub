@@ -1,6 +1,11 @@
 name = "Create Terraform EC2 image web template"
 description = ""
 
+icon {
+    color = "#D63D3D"
+    id = "rocket"
+}
+
 parameter "PH.TF.AWS.Region" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
