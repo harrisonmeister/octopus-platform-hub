@@ -25,33 +25,36 @@ parameter "Website Name" {
     label = ""
 }
 
-step "deploy-to-iis" {
-    name = "Deploy to IIS"
+parameter "management user" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    label = ""
+}
+
+parameter "management password" {
+    display_settings = {
+        Octopus.ControlType = "Sensitive"
+    }
+    help_text = ""
+    label = ""
+}
+
+step "deploy-to-tomcat-via-manager" {
+    name = "Deploy to Tomcat via Manager"
     properties = {
         Octopus.Action.TargetRoles = "#{Target tags}"
     }
 
     action {
-        action_type = "Octopus.IIS"
+        action_type = "Octopus.TomcatDeploy"
         properties = {
-            Octopus.Action.EnabledFeatures = ",Octopus.Features.IISWebSite,Octopus.Features.ConfigurationTransforms,Octopus.Features.ConfigurationVariables"
-            Octopus.Action.IISWebSite.ApplicationPoolFrameworkVersion = "v4.0"
-            Octopus.Action.IISWebSite.ApplicationPoolIdentityType = "ApplicationPoolIdentity"
-            Octopus.Action.IISWebSite.ApplicationPoolName = "apppool"
-            Octopus.Action.IISWebSite.Bindings = "[{\"protocol\":\"http\",\"port\":\"80\",\"host\":\"\",\"thumbprint\":null,\"certificateVariable\":null,\"requireSni\":\"False\",\"enabled\":\"True\"}]"
-            Octopus.Action.IISWebSite.CreateOrUpdateWebSite = "True"
-            Octopus.Action.IISWebSite.DeploymentType = "webSite"
-            Octopus.Action.IISWebSite.EnableAnonymousAuthentication = "False"
-            Octopus.Action.IISWebSite.EnableBasicAuthentication = "False"
-            Octopus.Action.IISWebSite.EnableWindowsAuthentication = "True"
-            Octopus.Action.IISWebSite.StartApplicationPool = "True"
-            Octopus.Action.IISWebSite.StartWebSite = "True"
-            Octopus.Action.IISWebSite.WebApplication.ApplicationPoolFrameworkVersion = "v4.0"
-            Octopus.Action.IISWebSite.WebApplication.ApplicationPoolIdentityType = "ApplicationPoolIdentity"
-            Octopus.Action.IISWebSite.WebRootType = "packageRoot"
-            Octopus.Action.IISWebSite.WebSiteName = "#{Website Name}"
-            Octopus.Action.Package.AutomaticallyRunConfigurationTransformationFiles = "True"
-            Octopus.Action.Package.AutomaticallyUpdateAppSettingsAndConnectionStrings = "True"
+            Octopus.Action.EnabledFeatures = ",Octopus.Features.TomcatDeployManager"
+            Tomcat.Deploy.Controller = "http://localhost:8080/manager"
+            Tomcat.Deploy.Enabled = "True"
+            Tomcat.Deploy.Password = "#{management password}"
+            Tomcat.Deploy.User = "#{management user}"
         }
         worker_pool_variable = ""
 
