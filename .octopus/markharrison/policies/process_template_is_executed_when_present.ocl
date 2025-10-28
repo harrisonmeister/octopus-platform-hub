@@ -43,20 +43,16 @@ conditions {
 
         default result := {"allowed": false}
 
-        # Helper rule to find all relevant step IDs that use the target template.
-        target_template_steps[step_id] if {
+        template_step_is_skipped if {
+            # Find a step 'i' that meets both conditions:
             some i
+            # Condition 1: Sources from the specific Process Template
             input.Steps[i].Source.Type == "Process Template"
             input.Steps[i].Source.SlugOrId == "deploy-package-process-with-approval"
-            step_id := input.Steps[i].Id
-        }
 
-        # Rule to detect if a relevant step is skipped
-        template_step_is_skipped if {
-            some step_id in target_template_steps
-            # Check if the step ID is present in the list of steps that were skipped.
+            # Condition 2: The step's ID is found in the list of skipped steps
             some skipped_id in input.SkippedSteps
-            step_id == skipped_id
+            input.Steps[i].Id == skipped_id
         }
 
         result := {"allowed": false, "Reason": "No steps from process template 'Deploy package process with approval' may be skipped."} if {
