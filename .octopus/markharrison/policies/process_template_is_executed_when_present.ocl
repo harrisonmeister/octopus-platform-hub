@@ -44,7 +44,7 @@ conditions {
         default result := {"allowed": false}
 
         # Helper rule to find all relevant step IDs that use the target template.
-        target_template_steps[step_id] {
+        target_template_steps[step_id] if {
             some i
             input.Steps[i].Source.Type == "Process Template"
             input.Steps[i].Source.SlugOrId == "deploy-package-process-with-approval"
