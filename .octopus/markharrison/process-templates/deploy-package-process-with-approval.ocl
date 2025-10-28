@@ -1,2 +1,169 @@
 name = "Deploy package process with approval"
 description = ""
+
+parameter "PH.PackageDeploy.WorkerPool" {
+    display_settings = {
+        Octopus.ControlType = "WorkerPool"
+    }
+    help_text = ""
+    label = ""
+}
+
+parameter "PH.PackageDeploy.SlackWebhook" {
+    display_settings = {
+        Octopus.ControlType = "Sensitive"
+    }
+    help_text = ""
+    label = ""
+}
+
+parameter "PH.PackageDeploy.SlackChannel" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    label = ""
+}
+
+parameter "PH.PackageDeploy.SlackMessage" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    label = ""
+}
+
+step "notify-deployment-start" {
+    name = "Notify deployment start"
+
+    action {
+        action_type = "Octopus.Script"
+        properties = {
+            Octopus.Action.RunOnServer = "true"
+            Octopus.Action.Script.ScriptBody = <<-EOT
+                $payload = @{
+                    channel = $OctopusParameters['ssn_Channel']
+                    username = $OctopusParameters['ssn_Username'];
+                    icon_url = $OctopusParameters['ssn_IconUrl'];
+                    link_names = "true";
+                    attachments = @(
+                        @{
+                            mrkdwn_in = $('pretext', 'text');
+                            pretext = $OctopusParameters['ssn_Title'];
+                            text = $OctopusParameters['ssn_Message'];
+                            color = $OctopusParameters['ssn_Color'];
+                        }
+                    )
+                }
+                
+                try {
+                	[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls11 -bor [System.Net.SecurityProtocolType]::Tls12
+                    if ($PSVersionTable.PSVersion.Major -ge 6)
+                    {
+                        Invoke-Restmethod -Method POST -Body ($payload | ConvertTo-Json -Depth 4) -Uri $OctopusParameters['ssn_HookUrl']
+                    }
+                    else
+                    {
+                        Invoke-Restmethod -Method POST -Body ($payload | ConvertTo-Json -Depth 4) -Uri $OctopusParameters['ssn_HookUrl'] -UseBasicParsing
+                    }
+                } catch {
+                    Write-Host "An error occurred while attempting to send Slack notification"
+                    Write-Host $_.Exception
+                    Write-Host $_
+                    throw
+                }
+                EOT
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Script.Syntax = "PowerShell"
+            ssn_Channel = "#{PH.PackageDeploy.SlackChannel}"
+            ssn_Color = "good"
+            ssn_HookUrl = "#{PH.PackageDeploy.SlackWebhook}"
+            ssn_IconUrl = "https://octopus.com/content/resources/favicon.png"
+            ssn_Message = "#{PH.PackageDeploy.SlackMessage}"
+            ssn_Title = "#{PH.PackageDeploy.SlackTitle}"
+            ssn_Username = "Octopus Deploy"
+        }
+        worker_pool_variable = "#{PH.PackageDeploy.WorkerPool}"
+
+        community_action_template_snapshot {
+            id = "CommunityActionTemplates-264"
+            version = 15
+
+            parameter "ssn_HookUrl" {
+                display_settings = {
+                    Octopus.ControlType = "Sensitive"
+                }
+                help_text = "The Webhook URL provided by Slack, including token."
+                label = "Hook URL"
+                default_value = ""
+            }
+
+            parameter "ssn_Channel" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = "Which Slack channel to post notification to."
+                label = "Channel handle"
+                default_value = ""
+            }
+
+            parameter "ssn_IconUrl" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = "The icon shown in Slack against the notification."
+                label = "Icon URL"
+                default_value = "https://octopus.com/content/resources/favicon.png"
+            }
+
+            parameter "ssn_Username" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = "The username shown in Slack against the notification."
+                label = "Username"
+                default_value = "Octopus Deploy"
+            }
+
+            parameter "ssn_Title" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = <<-EOT
+                        The title of the notification in Slack.
+                        
+                        Supported formatting includes: ` ```pre``` `, `_italic_`, `*bold*`, and even `~strike~`.
+                        EOT
+                label = "Title"
+                default_value = ""
+            }
+
+            parameter "ssn_Message" {
+                display_settings = {
+                    Octopus.ControlType = "MultiLineText"
+                }
+                help_text = <<-EOT
+                        The body of the notification in Slack.
+                        
+                        Supported formatting includes: ` ```pre``` `, `_italic_`, `*bold*`, and even `~strike~`.
+                        EOT
+                label = "Message"
+                default_value = ""
+            }
+
+            parameter "ssn_Color" {
+                display_settings = {
+                    Octopus.ControlType = "Select"
+                    Octopus.SelectOptions = <<-EOT
+                        good|Green
+                        warning|Orange
+                        danger|Red
+                        EOT
+                }
+                help_text = "Like traffic signals, color-coding messages can quickly communicate intent and help separate them from the flow of other messages in the timeline."
+                label = "Color"
+                default_value = "good"
+            }
+        }
+    }
+}
