@@ -135,10 +135,10 @@ step "notify-deployment-start" {
             Octopus.Action.Script.Syntax = "PowerShell"
             ssn_Channel = "#{PH.PackageDeploy.Slack.Channel}"
             ssn_Color = "good"
-            ssn_HookUrl = "#{PH.PackageDeploy.SlackWebhook}"
+            ssn_HookUrl = "#{PH.PackageDeploy.Slack.Webhook}"
             ssn_IconUrl = "https://octopus.com/content/resources/favicon.png"
             ssn_Message = "#{PH.PackageDeploy.Slack.Message}"
-            ssn_Title = "#{PH.PackageDeploy.Slack.Title}"
+            ssn_Title = "#{PH.PackageDeploy.Slack.DeploymentStarted.Title}"
             ssn_Username = "Octopus Deploy"
         }
         worker_pool_variable = "#{PH.PackageDeploy.WorkerPool}"
@@ -252,6 +252,8 @@ step "deploy-package" {
 
         packages {
             acquisition_location = "Server"
+            feed = "octopus-server-built-in"
+            package_id = ""
             properties = {
                 PackageParameterName = "PH.PackageDeploy.Package"
                 SelectionMode = "deferred"
@@ -304,9 +306,10 @@ step "notify-deployment-status" {
             Octopus.Action.Script.Syntax = "PowerShell"
             ssn_Channel = "#{PH.PackageDeploy.Slack.Channel}"
             ssn_Color = "#{PH.PackageDeploy.Slack.Color}"
-            ssn_HookUrl = "#{PH.PackageDeploy.SlackWebhook}"
+            ssn_HookUrl = "#{PH.PackageDeploy.Slack.Webhook}"
             ssn_IconUrl = "https://octopus.com/content/resources/favicon.png"
-            ssn_Title = "#{PH.PackageDeploy.Slack.Title}"
+            ssn_Message = "#{PH.PackageDeploy.Slack.Message}"
+            ssn_Title = "#{PH.PackageDeploy.Slack.Deployment.Title}"
             ssn_Username = "Octopus Deploy"
         }
         worker_pool_variable = "#{PH.PackageDeploy.WorkerPool}"
