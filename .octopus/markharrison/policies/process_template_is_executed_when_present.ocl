@@ -1,0 +1,71 @@
+name = "Package process Template is executed if present"
+description = "This policy applies to all Deployments and will check if the package Process Template has any steps skipped"
+violation_reason = "Process Template Deploy 'package process with approval' must be run in full when present"
+
+scope {
+    rego = <<-EOT
+        package process_template_is_executed_when_present
+
+        default evaluate := false
+
+        is_health_solutions_space if {
+            startswith(input.Space.Name, "Health")
+        }
+
+        is_evaluated_environment if {
+            envs := ["staging", "production"]
+            input.Environment.Slug in envs
+        }
+
+        is_deployment_task if {
+            not input.Runbook
+        }
+
+        has_process_template if {
+            some i
+            input.Steps[i].Source.Type == "Process Template"
+            input.Steps[i].Source.SlugOrId == "deploy-package-process-with-approval"
+        }
+
+		evaluate := true if {
+            is_health_solutions_space
+            is_evaluated_environment
+            is_deployment_task
+            has_process_template
+        }
+
+    EOT
+}
+
+conditions {
+    rego = <<-EOT
+        package process_template_is_executed_when_present
+
+        default result := {"allowed": false}
+
+        # Helper rule to find all relevant step IDs that use the target template.
+        target_template_steps[step_id] {
+            some i
+            input.Steps[i].Source.Type == "Process Template"
+            input.Steps[i].Source.SlugOrId == "deploy-package-process-with-approval"
+            step_id := input.Steps[i].Id
+        }
+
+        # Rule to detect if a relevant step is skipped
+        template_step_is_skipped if {
+            some step_id in target_template_steps
+            # Check if the step ID is present in the list of steps that were skipped.
+            some skipped_id in input.SkippedSteps
+            step_id == skipped_id
+        }
+
+        result := {"allowed": false, "Reason": "No steps from process template 'Deploy package process with approval' may be skipped."} if {
+            template_step_is_skipped
+        }
+
+        # The result is "allowed" (true) ONLY IF we did NOT find any skipped steps.
+        result := {"allowed": true} if {
+            not template_step_is_skipped
+        }
+    EOT
+}
