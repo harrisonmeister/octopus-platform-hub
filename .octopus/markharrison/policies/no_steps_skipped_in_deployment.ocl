@@ -26,8 +26,24 @@ scope {
               startswith(input.Space.Name, "Health")
             }
             
+            is_evaluated_environment if {
+              envs := ["staging", "production"]
+              input.Environment.Slug in envs
+            }
+            
+            is_deployment_task if {
+              not input.Runbook
+            }
+            
             is_evaluated_project if {
               input.Project.Slug == "biotech-uiview"
+            }
+            
+            evaluate := true if {
+              is_health_solutions_space
+              is_evaluated_environment
+              is_deployment_task
+              is_evaluated_project
             }
             EOT
 }
