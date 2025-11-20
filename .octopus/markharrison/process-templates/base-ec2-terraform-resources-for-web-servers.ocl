@@ -12,6 +12,8 @@ parameter "PH.TF.AWS.Region" {
     }
     help_text = ""
     label = "AWS Region Code"
+
+    value "eu-west-2" {}
 }
 
 parameter "PH.TF.AWS.S3.Bucket" {
@@ -134,6 +136,8 @@ parameter "PH.TF.AWS.Account" {
     label = "AWS Account"
 
     value "ph-aws-account" {}
+
+    value "" {}
 }
 
 parameter "PH.NewValue" {
@@ -142,6 +146,8 @@ parameter "PH.NewValue" {
     }
     help_text = ""
     label = ""
+
+    value "ExtraDefault" {}
 }
 
 step "get-aws-resource-ids" {
