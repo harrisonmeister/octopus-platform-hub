@@ -13,7 +13,7 @@ parameter "PH.TF.AWS.Region" {
     help_text = ""
     label = "AWS Region Code"
 
-    value "eu-west-2" {}
+    value "eu-west-1" {}
 }
 
 parameter "PH.TF.AWS.S3.Bucket" {
