@@ -1,2 +1,45 @@
 name = "terragrunt plan for AWS"
 description = ""
+
+parameter "workerPool" {
+    display_settings = {
+        Octopus.ControlType = "WorkerPool"
+    }
+    help_text = ""
+    label = ""
+}
+
+parameter "AWS.Account" {
+    display_settings = {
+        Octopus.ControlType = "AmazonWebServicesAccount"
+    }
+    help_text = ""
+    label = ""
+}
+
+step "run-terragrunt-plan" {
+    name = "Run terragrunt plan"
+
+    action {
+        action_type = "Octopus.Script"
+        properties = {
+            Octopus.Action.RunOnServer = "true"
+            Octopus.Action.Script.ScriptBody = <<-EOT
+                role_arn = get_octopusvariable("AWS.Account.RoleArn")
+                session_duration = get_octopusvariable("AWS.Account.SessionDuration")
+                openid_connect_jwt = get_octopusvariable("AWS.Account.OpenIdConnect.Jwt")
+                 = "OctopusOIDCSession"
+                
+                print(f"The role_arn is: {role_arn}")
+                print(f"The session_duration is: {session_duration}")
+                print(f"The openid_connect_jwt is: {openid_connect_jwt} (this should appear masked)")
+                print(f"The session_name is: {session_name}")
+                
+                EOT
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Script.Syntax = "Python"
+            OctopusUseBundledTooling = "False"
+        }
+        worker_pool_variable = "#{workerPool}"
+    }
+}
