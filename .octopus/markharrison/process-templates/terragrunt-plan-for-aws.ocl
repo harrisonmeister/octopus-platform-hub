@@ -30,7 +30,7 @@ step "run-terragrunt-plan" {
                 role_arn = get_octopusvariable("AWS.Account.RoleArn")
                 session_duration = get_octopusvariable("AWS.Account.SessionDuration")
                 openid_connect_jwt = get_octopusvariable("AWS.Account.OpenIdConnect.Jwt")
-                 = "OctopusOIDCSession"
+                session_name = "OctopusOIDCSession"
                 
                 print(f"The role_arn is: {role_arn}")
                 print(f"The session_duration is: {session_duration}")
