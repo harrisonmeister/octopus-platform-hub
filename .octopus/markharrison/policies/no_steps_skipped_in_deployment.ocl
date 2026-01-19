@@ -1,6 +1,6 @@
 name = "No steps skipped in deployment"
 description = "Checks that no steps are skipped"
-violation_action = "warn"
+violation_action = "block"
 violation_reason = "Steps can not be skipped in this deployment for staging and production"
 
 conditions {
