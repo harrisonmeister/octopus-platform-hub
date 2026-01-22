@@ -91,7 +91,7 @@ parameter "PH.PackageDeploy.Slack.DeploymentStarted.Title" {
     value ":sleuth_or_spy: #{Octopus.Project.Name} `#{Octopus.Release.Number}` to `#{Octopus.Environment.Name}` #{if Octopus.Deployment.Tenant.Name}for `#{Octopus.Deployment.Tenant.Name}` #{/if} has started." {}
 }
 
-parameter "PH.PackageDeploy.Title" {
+parameter "PH.PackageDeploy.TitleWord" {
     display_settings = {
         Octopus.ControlType = "SingleLineText"
     }
