@@ -99,6 +99,14 @@ parameter "PH.PackageDeploy.TitleWord" {
     label = ""
 }
 
+parameter "PH.PackageDeploy.AWSAccount" {
+    display_settings = {
+        Octopus.ControlType = "AmazonWebServicesAccount"
+    }
+    help_text = ""
+    label = ""
+}
+
 step "notify-deployment-start" {
     name = "Notify deployment start"
 
