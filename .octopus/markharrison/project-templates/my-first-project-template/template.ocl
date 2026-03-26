@@ -1,0 +1,7 @@
+name = "My first project template"
+description = ""
+
+icon {
+    color = "#757575"
+    id = "layer-group"
+}
