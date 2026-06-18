@@ -1,4 +1,4 @@
-name = "Deploy package process with approval"
+name = "Deploy package process"
 description = ""
 
 parameter "PH.PackageDeploy.WorkerPool" {
