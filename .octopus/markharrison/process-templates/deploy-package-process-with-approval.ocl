@@ -47,14 +47,6 @@ parameter "PH.PackageDeploy.Slack.Deployment.Title" {
     value "#{if Octopus.Deployment.Error}:boom:#{else}:tada:#{/if} #{Octopus.Project.Name} `#{Octopus.Release.Number}` to #{Octopus.Environment.Name} #{if Octopus.Deployment.Tenant.Name}for `#{Octopus.Deployment.Tenant.Name}` #{/if}has #{if Octopus.Deployment.Error}failed#{else}completed successfully#{/if}" {}
 }
 
-parameter "PH.PackageDeploy.ApprovalEnvironments" {
-    display_settings = {
-        Octopus.ControlType = "Environments"
-    }
-    help_text = ""
-    label = ""
-}
-
 parameter "PH.PackageDeploy.TargetTags" {
     display_settings = {
         Octopus.ControlType = "TargetTags"
@@ -238,20 +230,6 @@ step "notify-deployment-start" {
                 label = "Color"
                 default_value = "good"
             }
-        }
-    }
-}
-
-step "deployment-approval-in-staging" {
-    name = "Deployment Approval in Staging"
-
-    action {
-        action_type = "Octopus.Manual"
-        environments_variable = "#{PH.PackageDeploy.ApprovalEnvironments}"
-        properties = {
-            Octopus.Action.Manual.BlockConcurrentDeployments = "False"
-            Octopus.Action.Manual.Instructions = "Is this deployment to #{Octopus.Environment.Name} approved to be deployed?"
-            Octopus.Action.Manual.ResponsibleTeamIds = "global/octopus-managers"
         }
     }
 }
