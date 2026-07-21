@@ -17,7 +17,7 @@ step "hello-echo" {
         properties = {
             Octopus.Action.GitRepository.Source = "External"
             Octopus.Action.RunOnServer = "true"
-            Octopus.Action.Script.ScriptFileName = "scripts/HelloWorld.ps1"
+            Octopus.Action.Script.ScriptFileName = "scripts/hello_world.sh"
             Octopus.Action.Script.ScriptSource = "GitRepository"
         }
         worker_pool_variable = "#{worker.pool}"
