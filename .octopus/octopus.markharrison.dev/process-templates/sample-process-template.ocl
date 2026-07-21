@@ -15,11 +15,18 @@ step "hello-echo" {
     action {
         action_type = "Octopus.Script"
         properties = {
+            Octopus.Action.GitRepository.Source = "External"
             Octopus.Action.RunOnServer = "true"
-            Octopus.Action.Script.ScriptBody = "Write-Host \"hello\""
-            Octopus.Action.Script.ScriptSource = "Inline"
-            Octopus.Action.Script.Syntax = "PowerShell"
+            Octopus.Action.Script.ScriptFileName = "scripts/HelloWorld.ps1"
+            Octopus.Action.Script.ScriptSource = "GitRepository"
         }
         worker_pool_variable = "#{worker.pool}"
+
+        git_dependencies {
+            default_branch = "main"
+            git_credential_id = "GitCredentials-121"
+            git_credential_type = "Library"
+            repository_uri = "https://github.com/harrisonmeister/octopus-platform-hub.git"
+        }
     }
 }
