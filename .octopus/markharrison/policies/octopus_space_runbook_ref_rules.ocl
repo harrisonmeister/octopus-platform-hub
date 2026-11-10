@@ -26,7 +26,7 @@ scope {
             
             evaluate if {
                 input.Runbook
-                input.Space.Name == "Octopus"
+                input.Space.Slug == "octopus"
                 input.Project.Slug == "octopus-branch-picker-test"
             }
             EOT
