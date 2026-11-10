@@ -1,0 +1,18 @@
+name = "Octopus Space - Runbook ref rules"
+violation_action = "block"
+
+conditions {
+    rego = <<-EOT
+            package octopus_space_runbook_ref_rules
+            
+            default result := {"allowed": true}
+            EOT
+}
+
+scope {
+    rego = <<-EOT
+            package octopus_space_runbook_ref_rules
+            
+            default evaluate := true
+            EOT
+}
