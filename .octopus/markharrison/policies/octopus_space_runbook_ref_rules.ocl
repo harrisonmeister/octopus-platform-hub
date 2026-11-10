@@ -5,7 +5,16 @@ conditions {
     rego = <<-EOT
             package octopus_space_runbook_ref_rules
             
-            default result := {"allowed": true}
+            default result := {"allowed": false, "action": "warn", "reason": "Only main is allowed outside QA"}
+            
+            result := {"allowed": true} if {
+                input.Runbook.GitRef == "refs/heads/main"
+            }
+            
+            result := {"allowed": true} if {
+                startswith(input.Runbook.GitRef, "refs/heads/feature/")
+                input.Environment.Slug == "qa"
+            }
             EOT
 }
 
@@ -13,6 +22,12 @@ scope {
     rego = <<-EOT
             package octopus_space_runbook_ref_rules
             
-            default evaluate := true
+            default evaluate := false
+            
+            evaluate if {
+                input.Runbook
+                input.Space.Name == "Octopus"
+                input.Project.Slug == "octopus-branch-picker-test"
+            }
             EOT
 }
