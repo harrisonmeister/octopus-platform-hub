@@ -15,6 +15,11 @@ conditions {
                 startswith(input.Runbook.GitRef, "refs/heads/feature/")
                 input.Environment.Slug == "qa"
             }
+            
+            result := {"allowed": true} if {
+                regex.match(`^refs/pull/[0-9]+/merge$`, input.Runbook.GitRef)
+                input.Environment.Slug == "qa"
+            }
             EOT
 }
 
