@@ -5,7 +5,7 @@ conditions {
     rego = <<-EOT
             package octopus_space_runbook_ref_rules
             
-            default result := {"allowed": false, "action": "block", "reason": "Only main is allowed outside QA"}
+            default result := {"allowed": false, "action": "block", "reason": "Ref not allowed in this environment"}
             
             result := {"allowed": true} if {
                 input.Runbook.GitRef == "refs/heads/main"
@@ -19,6 +19,13 @@ conditions {
             result := {"allowed": true} if {
                 regex.match(`^refs/pull/[0-9]+/merge$`, input.Runbook.GitRef)
                 input.Environment.Slug == "qa"
+            }
+            
+            # Pinned commit SHAs: CI service account only
+            result := {"allowed": true} if {
+                regex.match(`^[0-9a-f]{40}$`, input.Runbook.GitRef)
+                input.Environment.Slug == "qa"
+                input.Actor.Id == "Users-62"
             }
             EOT
 }
