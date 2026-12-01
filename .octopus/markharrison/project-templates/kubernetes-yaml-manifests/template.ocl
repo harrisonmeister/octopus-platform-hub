@@ -1,4 +1,4 @@
-name = "MH - Kubernetes YAML manifests"
+name = "Kubernetes YAML manifests"
 description = "Golden project template for Kubernetes deployments using YAML manifests"
 lifecycle = "dev-test-prod"
 
