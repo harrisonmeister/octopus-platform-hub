@@ -1,4 +1,4 @@
-name = "MH - Kubernetes YAML deployment"
+name = "Kubernetes YAML deployment"
 description = "Golden path template for a Kubernetes deployment, where application teams provide the YAML manifests"
 
 icon {

@@ -1,4 +1,4 @@
-name = "MH - ArgoCD Update image tags"
+name = "ArgoCD Update image tags"
 description = "Template for ArgoCD Update image tags deployment"
 
 icon {

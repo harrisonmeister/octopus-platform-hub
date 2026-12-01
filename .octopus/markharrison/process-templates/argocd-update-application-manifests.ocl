@@ -1,4 +1,4 @@
-name = "MH - ArgoCD Update Application Manifests"
+name = "ArgoCD Update Application Manifests"
 description = <<-EOT
         Template for Update Argo CD Application Manifests deployments
         

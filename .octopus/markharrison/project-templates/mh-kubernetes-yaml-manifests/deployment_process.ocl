@@ -1,6 +1,6 @@
 process_template "run-a-process-template" {
     name = "Deploy Kubernetes YAML"
-    process_template_slug = "mh-kubernetes-yaml-deployment"
+    process_template_slug = "kubernetes-yaml-deployment"
     version_mask = "1.X"
 
     parameter "Template.WorkerPool" {
