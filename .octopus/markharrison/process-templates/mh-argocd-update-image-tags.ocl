@@ -93,7 +93,7 @@ step "notify-deployment-started" {
         worker_pool_variable = "#{Template.WorkerPool}"
 
         community_action_template_snapshot {
-            id = "CommunityActionTemplates-333"
+            id = "CommunityActionTemplates-264"
             version = 15
 
             parameter "ssn_HookUrl" {
@@ -257,7 +257,7 @@ step "notify-status-of-deployment" {
         worker_pool_variable = "#{Template.WorkerPool}"
 
         community_action_template_snapshot {
-            id = "CommunityActionTemplates-333"
+            id = "CommunityActionTemplates-264"
             version = 15
 
             parameter "ssn_HookUrl" {
