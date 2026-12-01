@@ -1,0 +1,340 @@
+name = "MH - ArgoCD Update image tags"
+description = "Template for ArgoCD Update image tags deployment"
+
+icon {
+    color = "#C45317"
+    id = "edit"
+}
+
+parameter "Template.UpdateImageTag.Container" {
+    display_settings = {
+        Octopus.ControlType = "Package"
+    }
+    help_text = ""
+    label = "Image Tag Container"
+}
+
+parameter "Template.WorkerPool" {
+    display_settings = {
+        Octopus.ControlType = "WorkerPool"
+    }
+    help_text = ""
+    label = ""
+}
+
+parameter "Template.Slack.Webhook" {
+    display_settings = {
+        Octopus.ControlType = "Sensitive"
+    }
+    help_text = ""
+    label = "Slack Webhook"
+}
+
+parameter "Template.Slack.Channel" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    label = "Slack Channel"
+
+    value "deploy-notifications" {}
+}
+
+step "notify-deployment-started" {
+    name = "Notify deployment started"
+
+    action {
+        action_type = "Octopus.Script"
+        properties = {
+            Octopus.Action.RunOnServer = "true"
+            Octopus.Action.Script.ScriptBody = <<-EOT
+                $payload = @{
+                    channel = $OctopusParameters['ssn_Channel']
+                    username = $OctopusParameters['ssn_Username'];
+                    icon_url = $OctopusParameters['ssn_IconUrl'];
+                    link_names = "true";
+                    attachments = @(
+                        @{
+                            mrkdwn_in = $('pretext', 'text');
+                            pretext = $OctopusParameters['ssn_Title'];
+                            text = $OctopusParameters['ssn_Message'];
+                            color = $OctopusParameters['ssn_Color'];
+                        }
+                    )
+                }
+                
+                try {
+                	[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls11 -bor [System.Net.SecurityProtocolType]::Tls12
+                    if ($PSVersionTable.PSVersion.Major -ge 6)
+                    {
+                        Invoke-Restmethod -Method POST -Body ($payload | ConvertTo-Json -Depth 4) -Uri $OctopusParameters['ssn_HookUrl']
+                    }
+                    else
+                    {
+                        Invoke-Restmethod -Method POST -Body ($payload | ConvertTo-Json -Depth 4) -Uri $OctopusParameters['ssn_HookUrl'] -UseBasicParsing
+                    }
+                } catch {
+                    Write-Host "An error occurred while attempting to send Slack notification"
+                    Write-Host $_.Exception
+                    Write-Host $_
+                    throw
+                }
+                EOT
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Script.Syntax = "PowerShell"
+            ssn_Channel = "#{Template.Slack.Channel}"
+            ssn_Color = "#{if Octopus.Deployment.Error}danger#{else}good#{/if}"
+            ssn_HookUrl = "#{Template.Slack.Webhook}"
+            ssn_IconUrl = "https://octopus.com/content/resources/favicon.png"
+            ssn_Message = "#{Octopus.Web.ServerUri}/app#/#{Octopus.Space.Id}/tasks/#{Octopus.Task.Id}"
+            ssn_Title = ":sleuth_or_spy: #{Octopus.Project.Name} `#{Octopus.Release.Number}` to `#{Octopus.Environment.Name}` #{if Octopus.Deployment.Tenant.Name}for `#{Octopus.Deployment.Tenant.Name}` #{/if} has started."
+            ssn_Username = "Octopus Deploy"
+        }
+        worker_pool_variable = "#{Template.WorkerPool}"
+
+        community_action_template_snapshot {
+            id = "CommunityActionTemplates-333"
+            version = 15
+
+            parameter "ssn_HookUrl" {
+                display_settings = {
+                    Octopus.ControlType = "Sensitive"
+                }
+                help_text = "The Webhook URL provided by Slack, including token."
+                label = "Hook URL"
+                default_value = ""
+            }
+
+            parameter "ssn_Channel" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = "Which Slack channel to post notification to."
+                label = "Channel handle"
+                default_value = ""
+            }
+
+            parameter "ssn_IconUrl" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = "The icon shown in Slack against the notification."
+                label = "Icon URL"
+                default_value = "https://octopus.com/content/resources/favicon.png"
+            }
+
+            parameter "ssn_Username" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = "The username shown in Slack against the notification."
+                label = "Username"
+                default_value = "Octopus Deploy"
+            }
+
+            parameter "ssn_Title" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = <<-EOT
+                        The title of the notification in Slack.
+                        
+                        Supported formatting includes: ` ```pre``` `, `_italic_`, `*bold*`, and even `~strike~`.
+                        EOT
+                label = "Title"
+                default_value = ""
+            }
+
+            parameter "ssn_Message" {
+                display_settings = {
+                    Octopus.ControlType = "MultiLineText"
+                }
+                help_text = <<-EOT
+                        The body of the notification in Slack.
+                        
+                        Supported formatting includes: ` ```pre``` `, `_italic_`, `*bold*`, and even `~strike~`.
+                        EOT
+                label = "Message"
+                default_value = ""
+            }
+
+            parameter "ssn_Color" {
+                display_settings = {
+                    Octopus.ControlType = "Select"
+                    Octopus.SelectOptions = <<-EOT
+                        good|Green
+                        warning|Orange
+                        danger|Red
+                        EOT
+                }
+                help_text = "Like traffic signals, color-coding messages can quickly communicate intent and help separate them from the flow of other messages in the timeline."
+                label = "Color"
+                default_value = "good"
+            }
+        }
+    }
+}
+
+step "update-application-image-tags" {
+    name = "Update Application Image Tags"
+
+    action {
+        action_type = "Octopus.ArgoCDUpdateImageTags"
+        properties = {
+            Octopus.Action.ArgoCD.CommitMessageSummary = "Octopus Deploy updated image versions"
+            Octopus.Action.ArgoCD.CommitMethod = "DirectCommit"
+            Octopus.Action.ArgoCD.StepVerification.Method = "CommitCreated"
+            Octopus.Action.ArgoCD.StepVerification.Timeout = "180"
+            Octopus.Action.ArgoCD.Sync.Mode = "Disabled"
+        }
+        worker_pool_variable = "#{Template.WorkerPool}"
+
+        packages "Template.UpdateImageTag.Container" {
+            acquisition_location = "NotAcquired"
+            feed = "octopus-server-built-in"
+            package_id = ""
+            properties = {
+                Extract = "false"
+                PackageParameterName = "Template.UpdateImageTag.Container"
+                Purpose = "DockerImageReference"
+                SelectionMode = "deferred"
+            }
+        }
+    }
+}
+
+step "notify-status-of-deployment" {
+    condition = "Always"
+    name = "Notify status of deployment"
+
+    action {
+        action_type = "Octopus.Script"
+        properties = {
+            Octopus.Action.RunOnServer = "true"
+            Octopus.Action.Script.ScriptBody = <<-EOT
+                $payload = @{
+                    channel = $OctopusParameters['ssn_Channel']
+                    username = $OctopusParameters['ssn_Username'];
+                    icon_url = $OctopusParameters['ssn_IconUrl'];
+                    link_names = "true";
+                    attachments = @(
+                        @{
+                            mrkdwn_in = $('pretext', 'text');
+                            pretext = $OctopusParameters['ssn_Title'];
+                            text = $OctopusParameters['ssn_Message'];
+                            color = $OctopusParameters['ssn_Color'];
+                        }
+                    )
+                }
+                
+                try {
+                	[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls11 -bor [System.Net.SecurityProtocolType]::Tls12
+                    if ($PSVersionTable.PSVersion.Major -ge 6)
+                    {
+                        Invoke-Restmethod -Method POST -Body ($payload | ConvertTo-Json -Depth 4) -Uri $OctopusParameters['ssn_HookUrl']
+                    }
+                    else
+                    {
+                        Invoke-Restmethod -Method POST -Body ($payload | ConvertTo-Json -Depth 4) -Uri $OctopusParameters['ssn_HookUrl'] -UseBasicParsing
+                    }
+                } catch {
+                    Write-Host "An error occurred while attempting to send Slack notification"
+                    Write-Host $_.Exception
+                    Write-Host $_
+                    throw
+                }
+                EOT
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Script.Syntax = "PowerShell"
+            ssn_Channel = "#{Template.Slack.Channel}"
+            ssn_Color = "#{if Octopus.Deployment.Error}danger#{else}good#{/if}"
+            ssn_HookUrl = "#{Template.Slack.Webhook}"
+            ssn_IconUrl = "https://octopus.com/content/resources/favicon.png"
+            ssn_Message = "#{Octopus.Web.ServerUri}/app#/#{Octopus.Space.Id}/tasks/#{Octopus.Task.Id}"
+            ssn_Title = "#{if Octopus.Deployment.Error}:boom:#{else}:tada:#{/if} #{Octopus.Project.Name} `#{Octopus.Release.Number}` to #{Octopus.Environment.Name} #{if Octopus.Deployment.Tenant.Name}for `#{Octopus.Deployment.Tenant.Name}` #{/if}has #{if Octopus.Deployment.Error}failed#{else}completed successfully#{/if}"
+            ssn_Username = "Octopus Deploy"
+        }
+        worker_pool_variable = "#{Template.WorkerPool}"
+
+        community_action_template_snapshot {
+            id = "CommunityActionTemplates-333"
+            version = 15
+
+            parameter "ssn_HookUrl" {
+                display_settings = {
+                    Octopus.ControlType = "Sensitive"
+                }
+                help_text = "The Webhook URL provided by Slack, including token."
+                label = "Hook URL"
+                default_value = ""
+            }
+
+            parameter "ssn_Channel" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = "Which Slack channel to post notification to."
+                label = "Channel handle"
+                default_value = ""
+            }
+
+            parameter "ssn_IconUrl" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = "The icon shown in Slack against the notification."
+                label = "Icon URL"
+                default_value = "https://octopus.com/content/resources/favicon.png"
+            }
+
+            parameter "ssn_Username" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = "The username shown in Slack against the notification."
+                label = "Username"
+                default_value = "Octopus Deploy"
+            }
+
+            parameter "ssn_Title" {
+                display_settings = {
+                    Octopus.ControlType = "SingleLineText"
+                }
+                help_text = <<-EOT
+                        The title of the notification in Slack.
+                        
+                        Supported formatting includes: ` ```pre``` `, `_italic_`, `*bold*`, and even `~strike~`.
+                        EOT
+                label = "Title"
+                default_value = ""
+            }
+
+            parameter "ssn_Message" {
+                display_settings = {
+                    Octopus.ControlType = "MultiLineText"
+                }
+                help_text = <<-EOT
+                        The body of the notification in Slack.
+                        
+                        Supported formatting includes: ` ```pre``` `, `_italic_`, `*bold*`, and even `~strike~`.
+                        EOT
+                label = "Message"
+                default_value = ""
+            }
+
+            parameter "ssn_Color" {
+                display_settings = {
+                    Octopus.ControlType = "Select"
+                    Octopus.SelectOptions = <<-EOT
+                        good|Green
+                        warning|Orange
+                        danger|Red
+                        EOT
+                }
+                help_text = "Like traffic signals, color-coding messages can quickly communicate intent and help separate them from the flow of other messages in the timeline."
+                label = "Color"
+                default_value = "good"
+            }
+        }
+    }
+}

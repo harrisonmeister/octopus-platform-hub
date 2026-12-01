@@ -1,0 +1,97 @@
+parameter "ProjectTemplate.WorkerPool" {
+    display_settings = {
+        Octopus.ControlType = "WorkerPool"
+    }
+    help_text = ""
+    label = "Project WorkerPool"
+}
+
+parameter "ProjectTemplate.Kubernetes.TargetTags" {
+    display_settings = {
+        Octopus.ControlType = "TargetTags"
+    }
+    help_text = ""
+    label = "Kubernetes target tags"
+}
+
+parameter "ProjectTemplate.Approval.Environments" {
+    display_settings = {
+        Octopus.ControlType = "Environments"
+    }
+    help_text = ""
+    label = "Approval Environments"
+}
+
+parameter "ProjectTemplate.Kubernetes.GitRepositoryUrl" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    label = "Git Repository URL"
+
+    value "https://github.com/harrisonmeister/kubernetes-apps.git" {}
+}
+
+parameter "ProjectTemplate.Kubernetes.GitFilePaths" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    label = "Git Repository filepath"
+
+    value "manifests/sample-app/*" {}
+}
+
+parameter "ProjectTemplate.Kubernetes.GitBranch" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    label = "Git Repository Branch"
+
+    value "main" {}
+}
+
+parameter "ProjectTemplate.Kubernetes.DeploymentNamespace" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    label = "Kubernetes deployment namespace"
+
+    value "#{Octopus.Space.Name | Replace \"[^a-zA-Z]+\" \"-\" | ToLower}-#{Octopus.Environment.Name | Replace \"[^a-zA-Z]+\" \"-\" | ToLower}-#{Octopus.Project.Name | Replace \"[^a-zA-Z]+\" \"-\" | ToLower}" {}
+}
+
+parameter "ProjectTemplate.Notification.Slack.Channel" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    label = "Notification Slack Channel"
+
+    value "deploy-notifications" {}
+}
+
+parameter "ProjectTemplate.Lifecycle.DevEnvs" {
+    display_settings = {
+        Octopus.ControlType = "Environments"
+    }
+    help_text = ""
+    label = ""
+}
+
+parameter "ProjectTemplate.Lifecycle.TestEnvs" {
+    display_settings = {
+        Octopus.ControlType = "Environments"
+    }
+    help_text = ""
+    label = ""
+}
+
+parameter "ProjectTemplate.Lifecycle.ProdEnvs" {
+    display_settings = {
+        Octopus.ControlType = "Environments"
+    }
+    help_text = ""
+    label = ""
+}

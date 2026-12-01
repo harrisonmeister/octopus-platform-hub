@@ -1,0 +1,37 @@
+process_template "run-a-process-template" {
+    name = "Deploy Kubernetes YAML"
+    process_template_slug = "mh-kubernetes-yaml-deployment"
+    version_mask = "1.X"
+
+    parameter "Template.WorkerPool" {
+        value = "#{ProjectTemplate.WorkerPool}"
+    }
+
+    parameter "Template.Slack.Webhook" {
+        value = "#{Slack.Webhook}"
+    }
+
+    parameter "Template.Kubernetes.TargetTags" {
+        value = "#{ProjectTemplate.Kubernetes.TargetTags}"
+    }
+
+    parameter "Template.Approval.Environments" {
+        value = "#{ProjectTemplate.Approval.Environments}"
+    }
+
+    parameter "Template.Slack.Channel" {
+        value = "#{ProjectTemplate.Notification.Slack.Channel}"
+    }
+
+    parameter "Template.Kubernetes.GitRepositoryUrl" {
+        value = "#{ProjectTemplate.Kubernetes.GitRepositoryUrl}"
+    }
+
+    parameter "Template.Kubernetes.GitFilePaths" {
+        value = "#{ProjectTemplate.Kubernetes.GitFilePaths}"
+    }
+
+    parameter "Template.Kubernetes.GitBranch" {
+        value = "#{ProjectTemplate.Kubernetes.GitBranch}"
+    }
+}

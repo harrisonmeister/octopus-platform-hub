@@ -1,0 +1,48 @@
+name = "MH - ITSM: Require Octopus Approval"
+description = "Scoped projects require an Octopus Approval in production"
+violation_action = "block"
+violation_reason = "No ITSM change request was found attached to this deployment. Attach an approved change request, and try again."
+
+conditions {
+    rego = <<-EOT
+            package mh_itsm_require_octopus_approval
+            
+            default result := {"allowed": true}
+            
+            result := {
+                "allowed": input.RequiresApproval,
+                "reason": sprintf("Change Approvals Enabled: %v", [input.RequiresApproval]),
+            }
+            EOT
+}
+
+scope {
+    rego = <<-EOT
+            package mh_itsm_require_octopus_approval
+            
+            default evaluate := false
+            
+                  is_space_in_scope if {
+                      startswith(input.Space.Name, "Harrison Group")
+                  }
+            
+                  is_evaluated_project if {
+                    input.Project.Slug in {"warp-hub"}
+                  }
+                
+                  is_test if {
+                      input.Environment.Slug == "test"
+                  }
+            
+                  is_deployment_task if {
+                      not input.Runbook
+                  }
+            
+                  evaluate := true if {
+                      is_space_in_scope
+                      is_evaluated_project
+                      is_test
+                      is_deployment_task
+                  }
+            EOT
+}

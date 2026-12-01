@@ -1,0 +1,8 @@
+name = "MH - Kubernetes YAML manifests"
+description = "Golden project template for Kubernetes deployments using YAML manifests"
+lifecycle = "dev-test-prod"
+
+icon {
+    color = "#1A77CA"
+    id = "ship"
+}
