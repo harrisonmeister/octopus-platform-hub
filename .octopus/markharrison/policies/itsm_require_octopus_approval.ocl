@@ -1,11 +1,11 @@
-name = "MH - ITSM: Require Octopus Approval"
+name = "ITSM: Require Octopus Approval"
 description = "Scoped projects require an Octopus Approval in production"
 violation_action = "block"
 violation_reason = "No ITSM change request was found attached to this deployment. Attach an approved change request, and try again."
 
 conditions {
     rego = <<-EOT
-            package mh_itsm_require_octopus_approval
+            package itsm_require_octopus_approval
             
             default result := {"allowed": true}
             
@@ -18,7 +18,7 @@ conditions {
 
 scope {
     rego = <<-EOT
-            package mh_itsm_require_octopus_approval
+            package itsm_require_octopus_approval
             
             default evaluate := false
             

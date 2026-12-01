@@ -1,11 +1,11 @@
-name = "MH - Require Attestation Verification"
+name = "Require Attestation Verification"
 description = "Checks projects have required attestation verification process template "
 violation_action = "block"
 violation_reason = "You have not verified the build Artifacts before deploying to Production. Please Add a step to verify the build Artifacts to continue."
 
 conditions {
     rego = <<-EOT
-            package mh_require_attestation_verification
+            package require_attestation_verification
             
             default result := {"allowed": false}
             
@@ -18,7 +18,7 @@ conditions {
 
 scope {
     rego = <<-EOT
-            package mh_require_attestation_verification
+            package require_attestation_verification
             
             default evaluate := false
                         
