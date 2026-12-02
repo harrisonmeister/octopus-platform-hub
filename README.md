@@ -6,7 +6,7 @@ Platform Hub config for [markharrison.octopus.app](https://markharrison.octopus.
 
 ### Process templates
 
-Found in `.octopus/markharrison/process-templates/`. Projects use these with a `1.X` version mask.
+Found in `.octopus/markharrison/process-templates/`.
 
 | Template | What it does |
 |---|---|
