@@ -343,7 +343,7 @@ jobs:
 
           RESPONSE=$(curl -s -w "\n%{http_code}" \
             -X POST \
-            -H "X-Octopus-ApiKey: ${{ secrets.OCTOPUS_API_KEY }}" \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
             -d "$PAYLOAD" \
             "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/projects/${{ steps.create_project.outputs.project_id }}/git/convert")
@@ -388,7 +388,7 @@ jobs:
 
           RESPONSE=$(curl -s -w "\n%{http_code}" \
             -X PUT \
-            -H "X-Octopus-ApiKey: ${{ secrets.OCTOPUS_API_KEY }}" \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
             -d "$PAYLOAD" \
             "$OCTOPUS_URL/api/spaces/${{ steps.space.outputs.space_id }}/projects/${{ steps.create_project.outputs.project_id }}/refs%2Fheads%2Fmain/template/parameters")
