@@ -10,6 +10,8 @@ on:
 
 jobs:
   delete-project:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/octopus-platform-hub'
     runs-on: ubuntu-latest
     permissions:
       id-token: write   # Required for OIDC token request
