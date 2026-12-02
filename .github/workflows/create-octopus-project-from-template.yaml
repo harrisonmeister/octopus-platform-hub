@@ -18,7 +18,8 @@ jobs:
     env:
       OCTOPUS_URL:              ${{ vars.OCTOPUS_URL }}
       OCTOPUS_SPACE_NAME:       ${{ vars.OCTOPUS_SPACE }}
-      GITHUB_CONNECTION_LOGIN:  harrisonmeister
+      # Library Git credential used for version control (service accounts can't use the GitHub App connection)
+      GIT_CREDENTIAL_NAME:      GitHub-harrisonmeister
       K8S_TARGET_TAG:           demo-k8s-cluster
       WORKER_POOL_NAME:         Hosted Ubuntu
       PROJECT_TEMPLATE_SLUG:    kubernetes-yaml-manifests
@@ -267,24 +268,25 @@ jobs:
           git push
 
       # -----------------------------------------------------------------------
-      # Look up GitHub App Connection ID by name
+      # Look up the library Git credential ID by name
       # -----------------------------------------------------------------------
-      - name: Look up GitHub App Connection ID
-        id: github_app
+      - name: Look up Git credential ID
+        id: git_credential
         if: steps.check_project.outputs.exists != 'true'
         run: |
-          CONNECTION_ID=$(curl -sf \
+          ENCODED_NAME=$(jq -rn --arg n "$GIT_CREDENTIAL_NAME" '$n | @uri')
+          CREDENTIAL_ID=$(curl -sf \
             -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
-            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/github/connections?skip=0&take=2147483647" \
-            | jq -r --arg login "$GITHUB_CONNECTION_LOGIN" '.Connections[] | select(.Installation.AccountLogin == $login) | .Id')
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/git-credentials?partialName=$ENCODED_NAME&take=2147483647" \
+            | jq -r --arg name "$GIT_CREDENTIAL_NAME" '.Items[] | select(.Name == $name) | .Id')
 
-          if [ -z "$CONNECTION_ID" ]; then
-            echo "ERROR: Could not find GitHub App connection for '$GITHUB_CONNECTION_LOGIN'"
+          if [ -z "$CREDENTIAL_ID" ]; then
+            echo "ERROR: Could not find Git credential '$GIT_CREDENTIAL_NAME'"
             exit 1
           fi
 
-          echo "connection_id=$CONNECTION_ID" >> $GITHUB_OUTPUT
-          echo "GitHub App Connection ID: $CONNECTION_ID"
+          echo "credential_id=$CREDENTIAL_ID" >> $GITHUB_OUTPUT
+          echo "Git credential ID: $CREDENTIAL_ID"
 
       # -----------------------------------------------------------------------
       # Set project icon
@@ -318,7 +320,7 @@ jobs:
         run: |
           PAYLOAD=$(jq -n \
             --arg project "${{ inputs.project_name }}" \
-            --arg connid  "${{ steps.github_app.outputs.connection_id }}" \
+            --arg credid  "${{ steps.git_credential.outputs.credential_id }}" \
             --arg url     "$OCL_REPO_URL" \
             --arg base    "$OCL_BASE_PATH" \
             '{
@@ -329,8 +331,8 @@ jobs:
                 DefaultBranch: "main",
                 BasePath:      ($base + "/" + $project),
                 Credentials: {
-                  Type: "GitHub",
-                  Id:   $connid
+                  Type: "Reference",
+                  Id:   $credid
                 },
                 ConversionState: {
                   VariablesAreInGit: false,
