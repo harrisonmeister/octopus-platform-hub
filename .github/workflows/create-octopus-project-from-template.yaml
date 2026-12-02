@@ -1,0 +1,405 @@
+name: Create Octopus Project from Template
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_name:
+        description: "Name of the project to create"
+        required: true
+        type: string
+
+jobs:
+  create-project:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # Required for OIDC token request
+      contents: read
+
+    env:
+      OCTOPUS_URL:              ${{ vars.OCTOPUS_URL }}
+      OCTOPUS_SPACE_NAME:       ${{ vars.OCTOPUS_SPACE }}
+      GITHUB_CONNECTION_LOGIN:  harrisonmeister
+      K8S_TARGET_TAG:           demo-k8s-cluster
+      WORKER_POOL_NAME:         Hosted Ubuntu
+      PROJECT_TEMPLATE_SLUG:    kubernetes-yaml-manifests
+      PROJECT_TEMPLATE_VERSION_MASK: 2.X
+      # Repo and folder that the new project's OCL is committed to
+      OCL_REPO_URL:             https://github.com/harrisonmeister/markharrison.octopus.app.git
+      OCL_BASE_PATH:            .octopus/harrison-group
+      PROJECT_GROUP_NAME:       Kubernetes - YAML
+      PROJECT_GROUP_SLUG:       kubernetes-yaml
+      LIFECYCLE_NAME:           Default Lifecycle
+      DEV_ENVIRONMENT_NAME:     Development
+      TEST_ENVIRONMENT_NAME:    Test
+      PROD_ENVIRONMENT_NAME:    Production
+      # Staging, not Production: a bug prevents using the same environment for approval and a lifecycle phase
+      APPROVAL_ENVIRONMENT_NAME: Staging
+
+    steps:
+      # -----------------------------------------------------------------------
+      # Login
+      # -----------------------------------------------------------------------
+      - name: Login to Octopus Deploy
+        uses: OctopusDeploy/login@v2
+        with:
+          server: ${{ env.OCTOPUS_URL }}
+          service_account_id: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}
+        # After this step, OCTOPUS_ACCESS_TOKEN is available as an env variable
+
+      # -----------------------------------------------------------------------
+      # Look up Space ID by name
+      # -----------------------------------------------------------------------
+      - name: Look up Space ID
+        id: space
+        run: |
+          ENCODED_SPACE="${OCTOPUS_SPACE_NAME// /+}"
+          SPACE_ID=$(curl -sf \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
+            "$OCTOPUS_URL/api/spaces?partialName=$ENCODED_SPACE" \
+            | jq -r --arg name "$OCTOPUS_SPACE_NAME" '.Items[] | select(.Name == $name) | .Id')
+
+          if [ -z "$SPACE_ID" ]; then
+            echo "ERROR: Could not find space '$OCTOPUS_SPACE_NAME'"
+            exit 1
+          fi
+
+          echo "space_id=$SPACE_ID" >> $GITHUB_OUTPUT
+          echo "Space ID: $SPACE_ID"
+
+      # -----------------------------------------------------------------------
+      # Check if project already exists
+      # -----------------------------------------------------------------------
+      - name: Check if project exists
+        id: check_project
+        run: |
+          PROJECT_ID=$(curl -sf \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/projects?partialName=$(jq -rn --arg n '${{ inputs.project_name }}' '$n | @uri')" \
+            | jq -r --arg name "${{ inputs.project_name }}" '.Items[] | select(.Name == $name) | .Id')
+
+          if [ -n "$PROJECT_ID" ]; then
+            echo "Project '${{ inputs.project_name }}' already exists ($PROJECT_ID) — skipping creation"
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "Project '${{ inputs.project_name }}' does not exist — will create"
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      # -----------------------------------------------------------------------
+      # Look up Project Group ID by name
+      # -----------------------------------------------------------------------
+      - name: Look up Project Group ID
+        id: project_group
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          PROJECT_GROUP_ID=$(curl -sf \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/projectgroups?partialName=Kubernetes" \
+            | jq -r --arg slug "$PROJECT_GROUP_SLUG" '.Items[] | select(.Slug == $slug) | .Id')
+
+          if [ -z "$PROJECT_GROUP_ID" ]; then
+            echo "ERROR: Could not find project group '$PROJECT_GROUP_NAME'"
+            exit 1
+          fi
+
+          echo "project_group_id=$PROJECT_GROUP_ID" >> $GITHUB_OUTPUT
+          echo "Project Group ID: $PROJECT_GROUP_ID"
+
+      # -----------------------------------------------------------------------
+      # Look up Default Lifecycle ID
+      # -----------------------------------------------------------------------
+      - name: Look up Default Lifecycle ID
+        id: lifecycle
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          ENCODED_LC="${LIFECYCLE_NAME// /+}"
+          LIFECYCLE_ID=$(curl -sf \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/lifecycles?partialName=$ENCODED_LC" \
+            | jq -r --arg name "$LIFECYCLE_NAME" '.Items[] | select(.Name == $name) | .Id')
+
+          if [ -z "$LIFECYCLE_ID" ]; then
+            echo "ERROR: Could not find lifecycle '$LIFECYCLE_NAME'"
+            exit 1
+          fi
+
+          echo "lifecycle_id=$LIFECYCLE_ID" >> $GITHUB_OUTPUT
+          echo "Lifecycle ID: $LIFECYCLE_ID"
+
+      # -----------------------------------------------------------------------
+      # Create the project from the process template
+      # -----------------------------------------------------------------------
+      - name: Create project
+        id: create_project
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          PAYLOAD=$(jq -n \
+            --arg name "${{ inputs.project_name }}" \
+            --arg pgid "${{ steps.project_group.outputs.project_group_id }}" \
+            --arg lcid "${{ steps.lifecycle.outputs.lifecycle_id }}" \
+            --arg slug "$PROJECT_TEMPLATE_SLUG" \
+            --arg mask "$PROJECT_TEMPLATE_VERSION_MASK" \
+            '{
+              Name:        $name,
+              Description: "",
+              ProjectGroupId: $pgid,
+              LifecycleId:    $lcid,
+              ProjectConnectivityPolicy: {
+                AllowDeploymentsToNoTargets: true
+              },
+              ProjectTemplateDetails: {
+                Slug:        $slug,
+                VersionMask: $mask
+              }
+            }')
+
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -X POST \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/projects")
+
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | head -n -1)
+
+          if [ "$HTTP_CODE" -ne 201 ]; then
+            echo "ERROR: Failed to create project (HTTP $HTTP_CODE)"
+            echo "$BODY" | jq .
+            exit 1
+          fi
+
+          PROJECT_ID=$(echo "$BODY" | jq -r '.Id')
+          echo "project_id=$PROJECT_ID" >> $GITHUB_OUTPUT
+          echo "Project created: $PROJECT_ID"
+
+      # -----------------------------------------------------------------------
+      # Look up Worker Pool ID by name
+      # -----------------------------------------------------------------------
+      - name: Look up Worker Pool ID
+        id: worker_pool
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          ENCODED_WP="${WORKER_POOL_NAME// /+}"
+          WORKER_POOL_ID=$(curl -sf \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/workerpools?partialName=$ENCODED_WP" \
+            | jq -r --arg name "$WORKER_POOL_NAME" '.Items[] | select(.Name == $name) | .Id')
+
+          if [ -z "$WORKER_POOL_ID" ]; then
+            echo "ERROR: Could not find worker pool '$WORKER_POOL_NAME'"
+            exit 1
+          fi
+
+          echo "worker_pool_id=$WORKER_POOL_ID" >> $GITHUB_OUTPUT
+          echo "Worker Pool ID: $WORKER_POOL_ID"
+
+      # -----------------------------------------------------------------------
+      # Look up Environment IDs (lifecycle phases + approval)
+      # -----------------------------------------------------------------------
+      - name: Look up Environment IDs
+        id: environment
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          ENVIRONMENTS=$(curl -sf \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/environments/all")
+
+          lookup_env() {
+            local output="$1" name="$2"
+            local id
+            id=$(echo "$ENVIRONMENTS" | jq -r --arg name "$name" '.[] | select(.Name == $name) | .Id')
+
+            if [ -z "$id" ]; then
+              echo "ERROR: Could not find '$name' environment"
+              exit 1
+            fi
+
+            echo "$output=$id" >> $GITHUB_OUTPUT
+            echo "$name Environment ID: $id"
+          }
+
+          lookup_env dev_environment_id      "$DEV_ENVIRONMENT_NAME"
+          lookup_env test_environment_id     "$TEST_ENVIRONMENT_NAME"
+          lookup_env prod_environment_id     "$PROD_ENVIRONMENT_NAME"
+          lookup_env approval_environment_id "$APPROVAL_ENVIRONMENT_NAME"
+
+      # -----------------------------------------------------------------------
+      # Check out the kubernetes-apps repo
+      # -----------------------------------------------------------------------
+      - name: Checkout kubernetes-apps repository
+        if: steps.check_project.outputs.exists != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: harrisonmeister/kubernetes-apps
+          token: ${{ secrets.GH_ACTIONS_PAT }}
+          path: kubernetes-apps
+
+      # -----------------------------------------------------------------------
+      # Create manifests/{project_name}/{project_name}.yaml from sample-app template
+      # -----------------------------------------------------------------------
+      - name: Create project manifest
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          PROJECT_NAME="${{ inputs.project_name }}"
+          TARGET_DIR="kubernetes-apps/manifests/$PROJECT_NAME"
+
+          mkdir -p "$TARGET_DIR"
+
+          sed "s/sample-app/$PROJECT_NAME/g" \
+            kubernetes-apps/manifests/sample-app/sample-app.yaml \
+            > "$TARGET_DIR/$PROJECT_NAME.yaml"
+
+          echo "Created $TARGET_DIR/$PROJECT_NAME.yaml"
+          cat "$TARGET_DIR/$PROJECT_NAME.yaml"
+
+      # -----------------------------------------------------------------------
+      # Commit and push to kubernetes-apps
+      # -----------------------------------------------------------------------
+      - name: Commit and push manifest
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          cd kubernetes-apps
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "manifests/${{ inputs.project_name }}/"
+          git commit -m "Add manifests for ${{ inputs.project_name }}"
+          git push
+
+      # -----------------------------------------------------------------------
+      # Look up GitHub App Connection ID by name
+      # -----------------------------------------------------------------------
+      - name: Look up GitHub App Connection ID
+        id: github_app
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          CONNECTION_ID=$(curl -sf \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/github/connections?skip=0&take=2147483647" \
+            | jq -r --arg login "$GITHUB_CONNECTION_LOGIN" '.Connections[] | select(.Installation.AccountLogin == $login) | .Id')
+
+          if [ -z "$CONNECTION_ID" ]; then
+            echo "ERROR: Could not find GitHub App connection for '$GITHUB_CONNECTION_LOGIN'"
+            exit 1
+          fi
+
+          echo "connection_id=$CONNECTION_ID" >> $GITHUB_OUTPUT
+          echo "GitHub App Connection ID: $CONNECTION_ID"
+
+      # -----------------------------------------------------------------------
+      # Set project icon
+      # -----------------------------------------------------------------------
+      - name: Set project icon
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -X POST \
+            -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"IconId":"anchor","IconColor":"#00874D"}' \
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/projects/${{ steps.create_project.outputs.project_id }}/logo/icon")
+
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | head -n -1)
+
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "ERROR: Failed to set project icon (HTTP $HTTP_CODE)"
+            echo "$BODY" | jq .
+            exit 1
+          fi
+
+          echo "Project icon set successfully"
+
+      # -----------------------------------------------------------------------
+      # Convert project to version control
+      # -----------------------------------------------------------------------
+      - name: Convert project to version control
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          PAYLOAD=$(jq -n \
+            --arg project "${{ inputs.project_name }}" \
+            --arg connid  "${{ steps.github_app.outputs.connection_id }}" \
+            --arg url     "$OCL_REPO_URL" \
+            --arg base    "$OCL_BASE_PATH" \
+            '{
+              CommitMessage: "Initial commit of project configuration",
+              VersionControlSettings: {
+                Type:          "VersionControlled",
+                Url:           $url,
+                DefaultBranch: "main",
+                BasePath:      ($base + "/" + $project),
+                Credentials: {
+                  Type: "GitHub",
+                  Id:   $connid
+                },
+                ConversionState: {
+                  VariablesAreInGit: false,
+                  RunbooksAreInGit:  false
+                },
+                ProtectedDefaultBranch:     false,
+                ProtectedBranchNamePatterns: []
+              }
+            }')
+
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -X POST \
+            -H "X-Octopus-ApiKey: ${{ secrets.OCTOPUS_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/projects/${{ steps.create_project.outputs.project_id }}/git/convert")
+
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | head -n -1)
+
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "ERROR: Failed to convert project to version control (HTTP $HTTP_CODE)"
+            echo "$BODY" | jq .
+            exit 1
+          fi
+
+          echo "Project converted to version control successfully"
+          echo "BasePath: $OCL_BASE_PATH/${{ inputs.project_name }}"
+
+      # -----------------------------------------------------------------------
+      # Set template parameter values (must be after VCS conversion)
+      # -----------------------------------------------------------------------
+      - name: Set template parameter values
+        if: steps.check_project.outputs.exists != 'true'
+        run: |
+          PAYLOAD=$(jq -n \
+            --arg wp       "${{ steps.worker_pool.outputs.worker_pool_id }}" \
+            --arg tag      "$K8S_TARGET_TAG" \
+            --arg approval "${{ steps.environment.outputs.approval_environment_id }}" \
+            --arg dev      "${{ steps.environment.outputs.dev_environment_id }}" \
+            --arg test     "${{ steps.environment.outputs.test_environment_id }}" \
+            --arg prod     "${{ steps.environment.outputs.prod_environment_id }}" \
+            --arg path     "manifests/${{ inputs.project_name }}/*" \
+            '{
+              ParameterValues: [
+                { Name: "ProjectTemplate.WorkerPool",              Type: "String", Value: $wp },
+                { Name: "ProjectTemplate.Kubernetes.TargetTags",   Type: "String", Value: $tag },
+                { Name: "ProjectTemplate.Approval.Environments",   Type: "String", Value: $approval },
+                { Name: "ProjectTemplate.Kubernetes.GitFilePaths", Type: "String", Value: $path },
+                { Name: "ProjectTemplate.Lifecycle.DevEnvs",       Type: "String", Value: $dev },
+                { Name: "ProjectTemplate.Lifecycle.TestEnvs",      Type: "String", Value: $test },
+                { Name: "ProjectTemplate.Lifecycle.ProdEnvs",      Type: "String", Value: $prod }
+              ]
+            }')
+
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
+            -X PUT \
+            -H "X-Octopus-ApiKey: ${{ secrets.OCTOPUS_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "$OCTOPUS_URL/api/spaces/${{ steps.space.outputs.space_id }}/projects/${{ steps.create_project.outputs.project_id }}/refs%2Fheads%2Fmain/template/parameters")
+
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | head -n -1)
+
+          if [ "$HTTP_CODE" -ge 400 ]; then
+            echo "ERROR: Failed to set template parameters (HTTP $HTTP_CODE)"
+            echo "$BODY" | jq .
+            exit 1
+          fi
+
+          echo "Template parameters set successfully"
