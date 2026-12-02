@@ -11,7 +11,7 @@ conditions {
             
             result := {"allowed": true} if {
               some step in input.Steps
-              step.Source.SlugOrId == "dsc-verify-build-artifacts-docker"
+              step.Source.SlugOrId == "verify-build-artifacts-docker"
             }
             EOT
 }
