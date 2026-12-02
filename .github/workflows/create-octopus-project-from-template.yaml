@@ -22,7 +22,7 @@ jobs:
       K8S_TARGET_TAG:           demo-k8s-cluster
       WORKER_POOL_NAME:         Hosted Ubuntu
       PROJECT_TEMPLATE_SLUG:    kubernetes-yaml-manifests
-      PROJECT_TEMPLATE_VERSION_MASK: 2.X
+      PROJECT_TEMPLATE_VERSION_MASK: 1.X
       # Repo and folder that the new project's OCL is committed to
       OCL_REPO_URL:             https://github.com/harrisonmeister/markharrison.octopus.app.git
       OCL_BASE_PATH:            .octopus/harrison-group
