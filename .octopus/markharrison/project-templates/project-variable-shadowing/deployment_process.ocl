@@ -1,0 +1,17 @@
+step "run-a-script" {
+    name = "Run a Script"
+
+    action {
+        action_type = "Octopus.Script"
+        properties = {
+            Octopus.Action.RunOnServer = "true"
+            Octopus.Action.Script.ScriptBody = <<-EOT
+                $projectVar = $OctopusParameters["My.Project.Variable"]
+                Write-Output "My.Project.Variable = $projectVar"
+                EOT
+            Octopus.Action.Script.ScriptSource = "Inline"
+            Octopus.Action.Script.Syntax = "PowerShell"
+        }
+        worker_pool_variable = "#{My.Template.WorkerPool}"
+    }
+}
