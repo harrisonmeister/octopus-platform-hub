@@ -5,3 +5,11 @@ parameter "My.ProjectTemplate.Parameter" {
     help_text = ""
     label = ""
 }
+
+parameter "My.Template.WorkerPool" {
+    display_settings = {
+        Octopus.ControlType = "WorkerPool"
+    }
+    help_text = ""
+    label = ""
+}
