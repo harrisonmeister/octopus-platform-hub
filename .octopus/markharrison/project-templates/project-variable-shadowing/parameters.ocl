@@ -1,0 +1,7 @@
+parameter "My.ProjectTemplate.Parameter" {
+    display_settings = {
+        Octopus.ControlType = "SingleLineText"
+    }
+    help_text = ""
+    label = ""
+}
