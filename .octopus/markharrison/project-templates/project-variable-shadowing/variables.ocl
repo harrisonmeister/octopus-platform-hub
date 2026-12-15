@@ -1,0 +1,3 @@
+variable "My.Project.Variable" {
+    value "Templated-Value!" {}
+}
