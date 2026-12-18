@@ -20,6 +20,8 @@ jobs:
     env:
       OCTOPUS_URL:              ${{ vars.OCTOPUS_URL }}
       OCTOPUS_SPACE_NAME:       ${{ vars.OCTOPUS_SPACE }}
+      # Passed via env, never interpolated into scripts, to prevent script injection
+      PROJECT_NAME:             ${{ inputs.project_name }}
       OCL_REPO:                 harrisonmeister/markharrison.octopus.app
       OCL_BASE_PATH:            .octopus/harrison-group
       KUBERNETES_APPS_REPO:     harrisonmeister/kubernetes-apps
@@ -27,6 +29,19 @@ jobs:
       GIT_BOT_EMAIL:            github-actions[bot]@users.noreply.github.com
 
     steps:
+      # -----------------------------------------------------------------------
+      # Validate input
+      # -----------------------------------------------------------------------
+      # project_name ends up in shell commands, file paths and Kubernetes
+      # manifests, so only allow a valid Kubernetes resource name
+      # (lowercase letters, digits and hyphens, max 63 characters).
+      - name: Validate project name
+        run: |
+          if [[ ! "$PROJECT_NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+            echo "ERROR: '$PROJECT_NAME' isn't a valid project name. Use lowercase letters, digits and hyphens (max 63 characters), starting and ending with a letter or digit."
+            exit 1
+          fi
+
       # -----------------------------------------------------------------------
       # Login
       # -----------------------------------------------------------------------
@@ -62,14 +77,14 @@ jobs:
       - name: Look up Project ID
         id: project
         run: |
-          ENCODED_NAME=$(jq -rn --arg n "${{ inputs.project_name }}" '$n | @uri')
+          ENCODED_NAME=$(jq -rn --arg n "$PROJECT_NAME" '$n | @uri')
           PROJECT_ID=$(curl -sf \
             -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
             "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/projects?partialName=$ENCODED_NAME" \
-            | jq -r --arg name "${{ inputs.project_name }}" '.Items[] | select(.Name == $name) | .Id')
+            | jq -r --arg name "$PROJECT_NAME" '.Items[] | select(.Name == $name) | .Id')
 
           if [ -z "$PROJECT_ID" ]; then
-            echo "Project '${{ inputs.project_name }}' does not exist — nothing to delete"
+            echo "Project '$PROJECT_NAME' does not exist — nothing to delete"
             echo "exists=false" >> $GITHUB_OUTPUT
           else
             echo "Project ID: $PROJECT_ID"
@@ -97,7 +112,7 @@ jobs:
             exit 1
           fi
 
-          echo "Project '${{ inputs.project_name }}' deleted successfully"
+          echo "Project '$PROJECT_NAME' deleted successfully"
 
       # -----------------------------------------------------------------------
       # Delete {OCL_BASE_PATH}/{project_name} from the OCL repo
@@ -113,7 +128,6 @@ jobs:
       - name: Delete project folder from OCL repo
         if: steps.project.outputs.exists == 'true'
         run: |
-          PROJECT_NAME="${{ inputs.project_name }}"
           TARGET_DIR="ocl-repo/$OCL_BASE_PATH/$PROJECT_NAME"
 
           if [ ! -d "$TARGET_DIR" ]; then
@@ -144,7 +158,6 @@ jobs:
       - name: Delete project folder from kubernetes-apps
         if: steps.project.outputs.exists == 'true'
         run: |
-          PROJECT_NAME="${{ inputs.project_name }}"
           TARGET_DIR="kubernetes-apps/manifests/$PROJECT_NAME"
 
           if [ ! -d "$TARGET_DIR" ]; then
