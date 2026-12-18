@@ -54,11 +54,13 @@ The workflows sign in to Octopus with GitHub OIDC, so there's no Octopus API key
 | Variable | `OCTOPUS_URL` | `https://markharrison.octopus.app` |
 | Variable | `OCTOPUS_SPACE` | `Harrison Group` |
 | Variable | `OCTOPUS_SERVICE_ACCOUNT_ID` | The service account's ID |
-| Secret | `GH_ACTIONS_PAT` | A token with contents read and write on kubernetes-apps and markharrison.octopus.app |
+| Environment secret (`automation`) | `GH_ACTIONS_PAT` | A token with contents read and write on kubernetes-apps and markharrison.octopus.app |
+
+The `automation` environment holds `GH_ACTIONS_PAT` and only allows the `main` branch to deploy to it.
 
 On the Octopus side, the service account needs:
 
-- an OIDC identity for this repo on the `main` branch
+- an OIDC identity for this repo's `automation` environment (subject `repo:harrisonmeister/octopus-platform-hub:environment:automation`)
 - a team role in Harrison Group with project create, edit and delete, plus process and variable view and edit
 - `GitCredentialView`, so the create workflow can look up the Git credential
 
