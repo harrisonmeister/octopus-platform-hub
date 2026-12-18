@@ -115,6 +115,21 @@ jobs:
           echo "Project '$PROJECT_NAME' deleted successfully"
 
       # -----------------------------------------------------------------------
+      # Short-lived GitHub App token (expires after 1 hour, revoked when the
+      # job ends), limited to contents:write on the repos this job pushes to
+      # -----------------------------------------------------------------------
+      - name: Create GitHub App token
+        id: app-token
+        if: steps.project.outputs.exists == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: harrisonmeister
+          repositories: markharrison.octopus.app,kubernetes-apps
+          permission-contents: write
+
+      # -----------------------------------------------------------------------
       # Delete {OCL_BASE_PATH}/{project_name} from the OCL repo
       # -----------------------------------------------------------------------
       - name: Checkout OCL repository
@@ -122,7 +137,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ env.OCL_REPO }}
-          token: ${{ secrets.GH_ACTIONS_PAT }}
+          token: ${{ steps.app-token.outputs.token }}
           path: ocl-repo
 
       - name: Delete project folder from OCL repo
@@ -152,7 +167,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ env.KUBERNETES_APPS_REPO }}
-          token: ${{ secrets.GH_ACTIONS_PAT }}
+          token: ${{ steps.app-token.outputs.token }}
           path: kubernetes-apps
 
       - name: Delete project folder from kubernetes-apps

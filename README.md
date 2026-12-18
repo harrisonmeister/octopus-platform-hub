@@ -47,14 +47,17 @@ Both workflows in `.github/workflows/` run by hand from the Actions tab.
 
 ### Setup
 
-The workflows sign in to Octopus with GitHub OIDC, so there's no Octopus API key.
+The workflows sign in to Octopus with GitHub OIDC, so there's no Octopus API key. They push to GitHub with a GitHub App token that each run creates and that lasts at most an hour, so there's no personal access token either.
 
 | Kind | Name | Value |
 |---|---|---|
 | Variable | `OCTOPUS_URL` | `https://markharrison.octopus.app` |
 | Variable | `OCTOPUS_SPACE` | `Harrison Group` |
 | Variable | `OCTOPUS_SERVICE_ACCOUNT_ID` | The service account's ID |
-| Secret | `GH_ACTIONS_PAT` | A token with contents read and write on kubernetes-apps and markharrison.octopus.app |
+| Variable | `GH_APP_CLIENT_ID` | The GitHub App's client ID |
+| Secret | `GH_APP_PRIVATE_KEY` | A private key for the GitHub App |
+
+The GitHub App needs **Contents: Read and write** and must be installed on kubernetes-apps and markharrison.octopus.app only. It doesn't need a webhook.
 
 On the Octopus side, the service account needs:
 

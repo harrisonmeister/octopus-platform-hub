@@ -243,6 +243,21 @@ jobs:
           lookup_env approval_environment_id "$APPROVAL_ENVIRONMENT_NAME"
 
       # -----------------------------------------------------------------------
+      # Short-lived GitHub App token (expires after 1 hour, revoked when the
+      # job ends), limited to contents:write on the repos this job pushes to
+      # -----------------------------------------------------------------------
+      - name: Create GitHub App token
+        id: app-token
+        if: steps.check_project.outputs.exists != 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.GH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: harrisonmeister
+          repositories: kubernetes-apps
+          permission-contents: write
+
+      # -----------------------------------------------------------------------
       # Check out the kubernetes-apps repo
       # -----------------------------------------------------------------------
       - name: Checkout kubernetes-apps repository
@@ -250,7 +265,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: harrisonmeister/kubernetes-apps
-          token: ${{ secrets.GH_ACTIONS_PAT }}
+          token: ${{ steps.app-token.outputs.token }}
           path: kubernetes-apps
 
       # -----------------------------------------------------------------------
