@@ -13,6 +13,10 @@ jobs:
     # Only run in this repo, not in forks
     if: github.repository == 'harrisonmeister/octopus-platform-hub'
     runs-on: ubuntu-latest
+    # GH_ACTIONS_PAT lives in this environment, which only main can use.
+    # The environment also sets the OIDC subject Octopus trusts:
+    # repo:harrisonmeister/octopus-platform-hub:environment:automation
+    environment: automation
     permissions:
       id-token: write   # Required for OIDC token request
       contents: read
