@@ -20,6 +20,8 @@ jobs:
     env:
       OCTOPUS_URL:              ${{ vars.OCTOPUS_URL }}
       OCTOPUS_SPACE_NAME:       ${{ vars.OCTOPUS_SPACE }}
+      # Passed via env, never interpolated into scripts, to prevent script injection
+      PROJECT_NAME:             ${{ inputs.project_name }}
       # Library Git credential used for version control (service accounts can't use the GitHub App connection)
       GIT_CREDENTIAL_NAME:      GitHub-harrisonmeister
       K8S_TARGET_TAG:           demo-k8s-cluster
@@ -39,6 +41,19 @@ jobs:
       APPROVAL_ENVIRONMENT_NAME: Staging
 
     steps:
+      # -----------------------------------------------------------------------
+      # Validate input
+      # -----------------------------------------------------------------------
+      # project_name ends up in shell commands, file paths and Kubernetes
+      # manifests, so only allow a valid Kubernetes resource name
+      # (lowercase letters, digits and hyphens, max 63 characters).
+      - name: Validate project name
+        run: |
+          if [[ ! "$PROJECT_NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+            echo "ERROR: '$PROJECT_NAME' isn't a valid project name. Use lowercase letters, digits and hyphens (max 63 characters), starting and ending with a letter or digit."
+            exit 1
+          fi
+
       # -----------------------------------------------------------------------
       # Login
       # -----------------------------------------------------------------------
@@ -77,14 +92,14 @@ jobs:
         run: |
           PROJECT_ID=$(curl -sf \
             -H "Authorization: Bearer $OCTOPUS_ACCESS_TOKEN" \
-            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/projects?partialName=$(jq -rn --arg n '${{ inputs.project_name }}' '$n | @uri')" \
-            | jq -r --arg name "${{ inputs.project_name }}" '.Items[] | select(.Name == $name) | .Id')
+            "$OCTOPUS_URL/api/${{ steps.space.outputs.space_id }}/projects?partialName=$(jq -rn --arg n "$PROJECT_NAME" '$n | @uri')" \
+            | jq -r --arg name "$PROJECT_NAME" '.Items[] | select(.Name == $name) | .Id')
 
           if [ -n "$PROJECT_ID" ]; then
-            echo "Project '${{ inputs.project_name }}' already exists ($PROJECT_ID) — skipping creation"
+            echo "Project '$PROJECT_NAME' already exists ($PROJECT_ID) — skipping creation"
             echo "exists=true" >> $GITHUB_OUTPUT
           else
-            echo "Project '${{ inputs.project_name }}' does not exist — will create"
+            echo "Project '$PROJECT_NAME' does not exist — will create"
             echo "exists=false" >> $GITHUB_OUTPUT
           fi
 
@@ -137,7 +152,7 @@ jobs:
         if: steps.check_project.outputs.exists != 'true'
         run: |
           PAYLOAD=$(jq -n \
-            --arg name "${{ inputs.project_name }}" \
+            --arg name "$PROJECT_NAME" \
             --arg pgid "${{ steps.project_group.outputs.project_group_id }}" \
             --arg lcid "${{ steps.lifecycle.outputs.lifecycle_id }}" \
             --arg slug "$PROJECT_TEMPLATE_SLUG" \
@@ -244,7 +259,6 @@ jobs:
       - name: Create project manifest
         if: steps.check_project.outputs.exists != 'true'
         run: |
-          PROJECT_NAME="${{ inputs.project_name }}"
           TARGET_DIR="kubernetes-apps/manifests/$PROJECT_NAME"
 
           mkdir -p "$TARGET_DIR"
@@ -265,8 +279,8 @@ jobs:
           cd kubernetes-apps
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add "manifests/${{ inputs.project_name }}/"
-          git commit -m "Add manifests for ${{ inputs.project_name }}"
+          git add "manifests/$PROJECT_NAME/"
+          git commit -m "Add manifests for $PROJECT_NAME"
           git push
 
       # -----------------------------------------------------------------------
@@ -321,7 +335,7 @@ jobs:
         if: steps.check_project.outputs.exists != 'true'
         run: |
           PAYLOAD=$(jq -n \
-            --arg project "${{ inputs.project_name }}" \
+            --arg project "$PROJECT_NAME" \
             --arg credid  "${{ steps.git_credential.outputs.credential_id }}" \
             --arg url     "$OCL_REPO_URL" \
             --arg base    "$OCL_BASE_PATH" \
@@ -362,7 +376,7 @@ jobs:
           fi
 
           echo "Project converted to version control successfully"
-          echo "BasePath: $OCL_BASE_PATH/${{ inputs.project_name }}"
+          echo "BasePath: $OCL_BASE_PATH/$PROJECT_NAME"
 
       # -----------------------------------------------------------------------
       # Set template parameter values (must be after VCS conversion)
@@ -377,7 +391,7 @@ jobs:
             --arg dev      "${{ steps.environment.outputs.dev_environment_id }}" \
             --arg test     "${{ steps.environment.outputs.test_environment_id }}" \
             --arg prod     "${{ steps.environment.outputs.prod_environment_id }}" \
-            --arg path     "manifests/${{ inputs.project_name }}/*" \
+            --arg path     "manifests/$PROJECT_NAME/*" \
             '{
               ParameterValues: [
                 { Name: "ProjectTemplate.WorkerPool",              Type: "String", Value: $wp },
